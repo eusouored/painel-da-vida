@@ -72,7 +72,7 @@ button{cursor:pointer}
 .cap{display:inline-block}.cap::first-letter{text-transform:uppercase}
 
 /* menu lateral */
-.side{position:fixed;inset:0 auto 0 0;width:252px;background:var(--side);border-right:1px solid var(--line);padding:22px 14px 16px;display:flex;flex-direction:column;gap:20px;z-index:20;overflow-y:auto;overflow-x:hidden}
+.side{position:fixed;inset:0 auto 0 0;width:266px;background:var(--side);border-right:1px solid var(--line);padding:22px 14px 16px;display:flex;flex-direction:column;gap:20px;z-index:20;overflow-y:auto;overflow-x:hidden}
 .logo{font-weight:700;font-size:1.0625rem;padding:0 10px;display:flex;gap:10px;align-items:center;color:var(--ink);text-decoration:none}
 .logo .mark{width:26px;height:26px;flex:none;display:block;filter:drop-shadow(0 1px 2px rgba(6,60,46,.18))}
 .nav{display:flex;flex-direction:column;gap:1px}
@@ -96,7 +96,7 @@ button{cursor:pointer}
 #save-state.err{color:var(--crit-ink);background:var(--crit-soft);border:1px solid color-mix(in srgb,var(--crit) 35%,transparent);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .banner{background:var(--crit-soft);border:1px solid color-mix(in srgb,var(--crit) 45%,transparent);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:0.875rem;color:var(--ink)}
 .banner b{color:var(--crit-ink)}
-main{margin-left:252px;padding:28px clamp(1.25rem,3vw,2.25rem) 64px}
+main{margin-left:266px;padding:28px clamp(1.25rem,3vw,2.25rem) 64px}
 .view{max-width:1160px;margin-inline:auto}
 /* Monitor grande em tela cheia: o conteúdo usa mais da largura, em vez de deixar faixas vazias dos dois lados. */
 @media (min-width:1680px){.view{max-width:1360px}}
@@ -358,7 +358,10 @@ button.cell:not(:disabled):hover{outline:2px solid var(--ink-2);outline-offset:1
 /* janelas */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:grid;place-items:center;padding:20px;z-index:40;overflow:auto}
 .modal{background:var(--surface);border:1px solid var(--line);padding:24px;width:min(780px,100%);max-height:calc(100vh - 40px);overflow:auto;border-radius:18px}
-.modal.narrow{width:min(500px,100%)}
+.modal.narrow{width:min(600px,100%)}
+/* Linhas de três campos em que um deles traz opções longas: esse campo ganha mais espaço. */
+.row3.wide-1{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,.8fr)}
+.row3.wide-3{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.4fr)}
 .modal h2{font-size:1.25rem;font-weight:650;margin-bottom:16px}
 .m-grid{display:grid;grid-template-columns:190px minmax(0,1fr);gap:24px}
 .m-cover{display:flex;flex-direction:column;gap:10px;align-items:stretch}
@@ -678,7 +681,6 @@ i.bill{box-shadow:inset 0 0 0 1.5px var(--ink-2)}i.late{background:var(--crit)}i
 .mini-covers .cover-ph{font-size:0.75rem;padding:7px 6px 7px 10px;line-height:1.2;font-weight:600}
 .book-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .book-bar .in{max-width:260px}
-.book-badge{display:inline-flex;align-items:center;font-size:0.75rem;color:var(--acc);background:var(--acc-soft);border-radius:6px;padding:1px 6px;margin-top:2px}
 .shelves{display:flex;flex-wrap:wrap;gap:8px 36px}
 .shelf-g{position:relative;padding-bottom:18px;margin-bottom:6px;flex:var(--n,1) 1 calc(var(--n,1) * 150px + 40px);min-width:0}
 .item:hover .cover,.item:focus-visible .cover{transform:translateY(-3px);box-shadow:0 8px 16px -10px rgba(0,0,0,.45)}
@@ -856,7 +858,7 @@ p,li{text-wrap:pretty}h2,h3{text-wrap:balance}
 @media (max-width:760px){
   .side{position:static;width:auto;height:auto;flex-direction:row;flex-wrap:wrap;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}
   .nav{flex-direction:row;overflow-x:auto;flex:1}.side-foot{flex-direction:row;margin:0;width:auto}
-  main{margin-left:0}.row3,.row3.plan-f,.m-grid,.habit{grid-template-columns:minmax(0,1fr)}
+  main{margin-left:0}.row3,.row3.plan-f,.row3.wide-1,.row3.wide-3,.m-grid,.habit{grid-template-columns:minmax(0,1fr)}
   .plan{grid-template-columns:84px minmax(0,1fr);gap:16px}
   .r.bill,.r.recv,.r.proj{grid-template-columns:repeat(2,minmax(0,1fr))}.r.head{display:none}
   .addrow{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:90px repeat(7,minmax(0,1fr))}

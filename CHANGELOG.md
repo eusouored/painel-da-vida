@@ -6,6 +6,17 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.1.1] - 2026-11-30
+
+### Corrigido
+- Datas cortadas nos campos "Começa em" e "Termina em" das contas.
+- Janela fechava ao arrastar a seleção de um texto e soltar o mouse fora dela.
+- Opções longas cortadas em campos estreitos das janelas de cadastro; janelas um pouco mais largas.
+- "Vida financeira" cortado no menu lateral quando havia aviso ao lado.
+
+### Removido
+- Marcação "Na biblioteca" dos livros (filtro, etiqueta e opção "Já tenho este livro"). Os dados antigos continuam guardados.
+
 ## [1.1.0] - 2026-11-29
 
 ### Adicionado
@@ -45,5 +56,6 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...HEAD
+[1.1.1]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/eusouored/painel-da-vida/releases/tag/v1.1.0
