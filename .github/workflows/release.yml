@@ -1,0 +1,44 @@
+name: Publicar versão
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    name: Gerar instalador e publicar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+
+      - name: Conferir a tag com a versão do package.json
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          test "v$VER" = "$GITHUB_REF_NAME" || { echo "A tag $GITHUB_REF_NAME não bate com a versão $VER do package.json"; exit 1; }
+          echo "VER=$VER" >> "$GITHUB_ENV"
+
+      - name: Gerar o instalador
+        run: sh make-installer.sh
+
+      - name: Empacotar versão portátil e somas de verificação
+        run: |
+          mkdir -p saida
+          cp "dist/Painel-da-Vida-Instalador-$VER.exe" saida/
+          (cd dist/win-unpacked && zip -qr -9 "../../saida/Painel-da-Vida-$VER-Windows-portatil.zip" .)
+          (cd saida && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - name: Publicar na página de versões
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Painel da Vida ${{ env.VER }}
+          body_path: docs/notas-de-versao/${{ env.VER }}.md
+          files: saida/*

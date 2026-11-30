@@ -1,0 +1,47 @@
+name: Relatar um problema
+description: Algo não funciona como deveria.
+labels: ["problema"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar. **Não anexe seus arquivos de dados nem o backup .zip**: eles têm informações pessoais. Use dados de teste se precisar de um exemplo.
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do Painel da Vida
+      description: Aparece em Ajustes e backup.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para repetir
+      placeholder: |
+        1. Abra Vida financeira
+        2. Clique em ...
+        3. Veja o erro
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que você esperava e o que aconteceu
+    validations:
+      required: true
+  - type: textarea
+    id: capturas
+    attributes:
+      label: Capturas de tela
+      description: Opcional. Confira se não aparecem dados pessoais.

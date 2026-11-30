@@ -1,0 +1,92 @@
+{
+  "name": "painel-da-vida",
+  "productName": "Painel da Vida",
+  "version": "1.1.0",
+  "description": "Painel pessoal para Windows: hábitos, sono, humor, estudos, trabalho, finanças, leituras, filmes e séries, com os dados numa pasta sua.",
+  "keywords": [
+    "electron",
+    "windows",
+    "produtividade",
+    "habitos",
+    "habit-tracker",
+    "financas-pessoais",
+    "estudos",
+    "leitura",
+    "local-first",
+    "pt-br"
+  ],
+  "homepage": "https://github.com/eusouored/painel-da-vida#readme",
+  "bugs": {
+    "url": "https://github.com/eusouored/painel-da-vida/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eusouored/painel-da-vida.git"
+  },
+  "author": "Painel da Vida",
+  "license": "MIT",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.js",
+    "test": "node test/covers.test.js",
+    "build:win": "sh make-installer.sh"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "build": {
+    "appId": "br.painel.davida",
+    "productName": "Painel da Vida",
+    "copyright": "Painel da Vida",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "covers.js",
+      "app/**",
+      "icon.png",
+      "tray.png"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Painel da Vida",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico",
+      "uninstallDisplayName": "Painel da Vida",
+      "language": "1046",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "artifactName": "Painel-da-Vida-Instalador-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "afterPack": "./afterPack.js"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^1.8.0",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "jszip": "3.10.1",
+    "resedit": "^2.0.3"
+  }
+}

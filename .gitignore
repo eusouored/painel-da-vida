@@ -1,0 +1,11 @@
+node_modules
+dist/
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Dados de teste locais
+*.backup.zip

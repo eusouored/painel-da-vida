@@ -1,0 +1,22 @@
+name: Sugerir uma ideia
+description: Uma melhoria ou recurso novo.
+labels: ["ideia"]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isso resolve?
+      description: Conte a situação do dia a dia, antes da solução.
+      placeholder: "Quando pago a fatura do cartão, preciso ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposta
+    attributes:
+      label: Como você imagina que funcione?
+    validations:
+      required: true
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que você considerou

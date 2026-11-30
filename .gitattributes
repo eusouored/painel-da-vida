@@ -1,0 +1,7 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.bmp binary
+*.woff2 binary
+app/jszip.min.js linguist-vendored
+uninstall-list.nsh linguist-generated

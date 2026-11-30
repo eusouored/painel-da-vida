@@ -1,0 +1,24 @@
+'use strict';
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('painel', {
+  getConfig: () => ipcRenderer.invoke('cfg:get'),
+  setConfig: patch => ipcRenderer.invoke('cfg:set', patch),
+  chooseFolder: () => ipcRenderer.invoke('folder:choose'),
+  openFolder: () => ipcRenderer.invoke('folder:open'),
+  readAll: () => ipcRenderer.invoke('data:readAll'),
+  readDoc: key => ipcRenderer.invoke('data:read', key),
+  writeDoc: (key, data) => ipcRenderer.invoke('data:write', key, data),
+  deleteDoc: key => ipcRenderer.invoke('data:delete', key),
+  snapshot: label => ipcRenderer.invoke('data:snapshot', label),
+  saveAsset: (buf, type) => ipcRenderer.invoke('asset:save', buf, type),
+  deleteAsset: id => ipcRenderer.invoke('asset:delete', id),
+  saveFile: (name, buf) => ipcRenderer.invoke('file:save', name, buf),
+  searchCovers: (q, kind) => ipcRenderer.invoke('cover:search', q, kind),
+  fetchCover: (full, fallback) => ipcRenderer.invoke('cover:fetch', full, fallback),
+  scanImage: bytes => ipcRenderer.invoke('cover:scan', bytes),
+  onChanged: cb => {
+    ipcRenderer.removeAllListeners('data:changed');
+    ipcRenderer.on('data:changed', (_e, keys) => { if (Array.isArray(keys)) cb(keys.filter(k => typeof k === 'string')); });
+  }
+});
