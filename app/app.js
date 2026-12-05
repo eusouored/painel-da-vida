@@ -1352,8 +1352,8 @@ VIEWS['filmes-series']=()=>{const f=ui.mediaFilter,stF=ui.mediaStatus||'todos',q
  const vendoCard=m=>{const cl=String(m.title||'Sem título').trim(),isMov=m.kind==='filme',ss=+m.season||1,ep=m.episode!=null?+m.episode:0,tot=+m.episodesTotal>0?+m.episodesTotal:null,atTot=tot!=null&&ep>=tot;
   return `<article class="pv-vendo-card"><button type="button" class="item" data-act="open-media" data-id="${m.id}" title="${esc(cl)}" aria-label="Abrir ${esc(cl)}">${coverHTML(m)}<span class="item-t" style="margin-top:6px">${esc(cl)}</span><span style="font-size:0.75rem;color:${isMov?'var(--muted)':'var(--acc)'};font-weight:${isMov?'400':'550'}">${isMov?'Filme · Em andamento':`${kL[m.kind]||'Série'} · T${ss} · E${ep}${tot?`/${tot}`:''}`}</span></button>
    <div class="pv-vendo-ctl">${isMov?`<button type="button" class="btn-clean sm" data-act="media-done" data-id="${m.id}">Concluir</button><button type="button" class="btn-clean sm" data-act="open-media" data-id="${m.id}">Abrir</button>`:`<button type="button" class="step-btn" data-act="ep-prev" data-id="${m.id}" ${ep<=0?'disabled':''} aria-label="Voltar um episódio de ${esc(cl)}">−</button><button type="button" class="btn-clean sm" data-act="ep-next" data-id="${m.id}" ${atTot?'disabled':''}>+1 ep.</button><button type="button" class="btn-clean sm" data-act="media-done" data-id="${m.id}">Concluir</button>`}</div></article>`};
- const compactRow=(m,kind)=>{const src=coverSrc(m),ep=m.kind!=='filme',meta=[kL[m.kind]||'Filme',ep&&(m.season||m.episode)?`T${+m.season||1} E${+m.episode||1}${(+m.episodesTotal>0)?`/${+m.episodesTotal}`:''}`:'',kind==='visto'&&m.date?fmtDate(m.date):''].filter(Boolean).join(' · ');
-  return `<li class="mrow"><div class="mrow-l"><span class="mrow-th">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:esc((kL[m.kind]||'F').slice(0,1))}</span><div class="mrow-t"><button type="button" class="linkish" data-act="open-media" data-id="${m.id}">${esc(m.title||'Sem título')}</button><small>${esc(meta)}</small></div></div><div class="mrow-r">${m.rating?stars(m.rating):''}${kind==='quero'?`<button type="button" class="btn-clean sm" data-act="media-start" data-id="${m.id}">Começar</button>`:`<button type="button" class="btn-clean sm" data-act="media-reopen" data-id="${m.id}">Reabrir</button>`}</div></li>`};
+ const posterCard=(m,kind)=>{const ep=m.kind!=='filme',cl=String(m.title||'Sem título').trim(),meta=[kL[m.kind]||'Filme',ep&&(m.season||m.episode)?`T${+m.season||1} E${+m.episode||1}${(+m.episodesTotal>0)?`/${+m.episodesTotal}`:''}`:'',kind==='visto'&&m.date?fmtDate(m.date):''].filter(Boolean).join(' · ');
+  return `<article class="pv-mcard"><button type="button" class="item" data-act="open-media" data-id="${m.id}" title="${esc(cl)}" aria-label="Abrir ${esc(cl)}">${coverHTML(m)}<span class="item-t">${esc(cl)}</span><span class="item-s">${esc(meta)}</span></button><div class="pv-mcard-f">${m.rating?stars(m.rating):'<span></span>'}${kind==='quero'?`<button type="button" class="btn-clean sm" data-act="media-start" data-id="${m.id}" aria-label="Começar ${esc(cl)}">Começar</button>`:`<button type="button" class="btn-clean sm" data-act="media-reopen" data-id="${m.id}" aria-label="Reabrir ${esc(cl)}">Reabrir</button>`}</div></article>`};
  const listSt=stF==='vendo'?'todos':stF;
  const showQuero=(listSt==='todos'||listSt==='quero')&&want.length>0,showSeen=(listSt==='todos'||listSt==='visto')&&seen.length>0;
  const vendoAllC=all.filter(m=>m.status==='vendo').length,wantAllC=all.filter(m=>m.status==='quero').length;
@@ -1363,7 +1363,7 @@ VIEWS['filmes-series']=()=>{const f=ui.mediaFilter,stF=ui.mediaStatus||'todos',q
  const listTools=`<div class="pv-list-tools"><div class="seg-clean" role="group" aria-label="Filtrar fila e histórico">${[['todos',`Fila e vistos (${want.length+seen.length})`],['quero',`Quero ver (${want.length})`],['visto',`Vistos (${seen.length})`]].map(([k,l])=>`<button type="button" data-act="media-status" data-v="${k}" class="${listSt===k?'active':''}" aria-pressed="${listSt===k}">${l}</button>`).join('')}</div>
   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><input id="media-search" class="in-clean sm" style="width:180px" type="search" value="${esc(ui.mediaSearch||'')}" placeholder="Buscar título ou nota..." aria-label="Buscar na fila e no histórico" data-msearch="1"><select id="media-kind-sel" class="in-clean sm" style="width:auto" aria-label="Filtrar por tipo" data-mkind="1">${[['todos','Todos os tipos'],['filme','Filmes'],['serie','Séries'],['anime','Animes']].map(([v,l])=>`<option value="${v}"${f===v?' selected':''}>${l}</option>`).join('')}</select>${(want.length+seen.length)>1?sortSel('media','Ordenar fila e histórico','media_lista',[],sortKey('media','media_visto','date-')):''}</div></div>`;
  const listBody=(!showQuero&&!showSeen)?`<div style="padding:18px 0;text-align:center"><p class="empty">${(q||f!=='todos')?'Nenhum título corresponde aos filtros atuais.':'Nenhum título na fila ou nos vistos ainda.'}</p>${(q||f!=='todos')?'<button type="button" class="btn-clean sm" style="margin-top:8px" data-act="media-clear">Limpar filtros</button>':''}</div>`
-  :`${showQuero?`<div><div class="pv-card-h"><h3 style="font-size:0.75rem;color:var(--muted)">Na fila para ver (${want.length})</h3></div><ul class="media-rows">${want.map(m=>compactRow(m,'quero')).join('')}</ul></div>`:''}${showSeen?`<div><div class="pv-card-h"><h3 style="font-size:0.75rem;color:var(--muted)">Histórico de vistos em ${y} (${seen.length})</h3></div><ul class="media-rows">${seen.map(m=>compactRow(m,'visto')).join('')}</ul></div>`:''}`;
+  :`${showQuero?`<div><div class="pv-card-h"><h3 style="font-size:0.75rem;color:var(--muted)">Na fila para ver (${want.length})</h3></div><div class="pv-poster-grid">${want.map(m=>posterCard(m,'quero')).join('')}</div></div>`:''}${showSeen?`<div><div class="pv-card-h"><h3 style="font-size:0.75rem;color:var(--muted)">Histórico de vistos em ${y} (${seen.length})</h3></div><div class="pv-poster-grid">${seen.map(m=>posterCard(m,'visto')).join('')}</div></div>`:''}`;
  return `<div class="pv-page">${head}${vendoSec}<section class="pv-card">${listTools}${listBody}</section><div class="pv-grid-2">${goalsBlock('filmes-series')}${stepsBlock('filmes-series')}</div></div>`};
 
 VIEWS.ajustes=()=>{const S=D.core.settings,nA=assetRefs(D).length,dk=!!store.desktop,c=store.cfg||{},rm=c.reminder||{};
@@ -1413,6 +1413,12 @@ document.addEventListener('pointercancel',e=>{if(pdrag&&e.pointerId===pdrag.pid)
 document.addEventListener('lostpointercapture',e=>{if(pdrag&&pdrag.on&&e.pointerId===pdrag.pid&&e.target===pdrag.a)setTimeout(()=>{if(pdrag&&pdrag.on)pdragCancel()},0)},true);
 window.addEventListener('blur',pdragCancel);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pdrag&&pdrag.on){pdragCancel();e.stopPropagation()}},true);
+// Teclado nas sugestões de títulos: setas para andar, Enter escolhe, Esc fecha só a lista.
+document.addEventListener('keydown',e=>{const box=$('#msug');if(!box||box.hidden)return;const t=e.target,opts=[...box.querySelectorAll('.msug-o')],i=opts.indexOf(t),inTitle=t.dataset&&t.dataset.ent==='media'&&t.dataset.field==='title';
+ if(e.key==='Escape'){msugSeq++;msugClose();if(!inTitle){const ti=document.querySelector('#modal-root input[data-field="title"]');if(ti)ti.focus()}e.preventDefault();e.stopPropagation();return}
+ if(e.key==='ArrowDown'&&(inTitle||i>=0)){e.preventDefault();(opts[i+1]||opts[0]).focus();return}
+ if(e.key==='ArrowUp'&&i>=0){e.preventDefault();if(i===0){const ti=document.querySelector('#modal-root input[data-field="title"]');if(ti)ti.focus()}else opts[i-1].focus()}},true);
+document.addEventListener('focusout',e=>{const box=$('#msug');if(!box||box.hidden)return;setTimeout(()=>{const a=document.activeElement;if(!box.contains(a)&&!(a&&a.dataset&&a.dataset.field==='title'))msugClose()},120)});
 document.addEventListener('click',e=>{if(pdragJust&&e.target.closest&&e.target.closest('.plist')){e.preventDefault();e.stopPropagation()}},true);
 function render(){const mainEl=$('#main');
  document.body.classList.toggle('bare',store.mode==='setup'||store.mode==='missing');
@@ -1515,7 +1521,7 @@ function habitModal(){const h=ui.draft,isNew=!habit(h.id),wk=h.pillar==='trabalh
   <div class="m-foot">${isNew?'':`<button type="button" class="btn danger" data-act="del-habit" data-id="${h.id}">${wk?'Excluir número':'Excluir hábito'}</button>`}<span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="save-habit">${wk?'Salvar número':'Salvar hábito'}</button></div></div>`}
 const starsInput=(ent,it)=>`<div class="starbtns" role="group" aria-label="Nota em estrelas">${[1,2,3,4,5].map(v=>`<button type="button" class="${(+it.rating||0)>=v?'on':''}" data-act="rate" data-ent="${ent}" data-id="${it.id}" data-v="${v}" aria-label="${v} ${v===1?'estrela':'estrelas'}" aria-pressed="${+it.rating===v}">★</button>`).join('')}</div>`;
 const canSearch=()=>!!(store.desktop&&store.desktop.searchCovers);
-const coverSide=(ent,it)=>`<div class="m-cover">${coverHTML(it)}${canSearch()?`<button type="button" class="btn sm primary" data-act="cover-search" data-ent="${ent}" data-id="${it.id}" ${ui.busy?'disabled':''}>${ent==='book'?'Buscar capa na internet':'Buscar pôster na internet'}</button>`:''}<button type="button" class="btn sm" data-act="pick-cover" data-ent="${ent}" data-id="${it.id}" ${ui.busy?'disabled':''}>${ui.busy==='cover'?'Enviando…':coverSrc(it)?'Trocar por um arquivo':'Enviar do computador'}</button>${coverSrc(it)?`<button type="button" class="btn sm danger" data-act="del-cover" data-ent="${ent}" data-id="${it.id}">Remover capa</button>`:''}<p class="m-cover-tip">Achou a capa em outro site? Copie a imagem e cole aqui com Ctrl+V, ou arraste o arquivo para esta janela.</p></div>`;
+const coverSide=(ent,it)=>`<div class="m-cover">${coverHTML(it)}${canSearch()?`<button type="button" class="btn sm primary" data-act="cover-search" data-ent="${ent}" data-id="${it.id}" ${ui.busy?'disabled':''}>${ui.busy==='poster'?'Trazendo o pôster…':ent==='book'?'Buscar capa na internet':'Buscar pôster na internet'}</button>`:''}<button type="button" class="btn sm" data-act="pick-cover" data-ent="${ent}" data-id="${it.id}" ${ui.busy?'disabled':''}>${ui.busy==='cover'?'Enviando…':coverSrc(it)?'Trocar por um arquivo':'Enviar do computador'}</button>${coverSrc(it)?`<button type="button" class="btn sm danger" data-act="del-cover" data-ent="${ent}" data-id="${it.id}">Remover capa</button>`:''}<p class="m-cover-tip">Achou a capa em outro site? Copie a imagem e cole aqui com Ctrl+V, ou arraste o arquivo para esta janela.</p></div>`;
 function bookModal(id){const b=byId(D.lib.books,id);if(!b)return'';const pl=readingPlan(b),isCur=currentBook()===b;
  return `<div class="m-grid">${coverSide('book',b)}<div class="stack"><h2 style="margin:0">Livro</h2>${fld('Título',inp('book',b,'title',{ph:'Nome do livro'}))}${fld('Autor',inp('book',b,'author'))}
   <div class="row3">${fld('Situação',sel('book',b,'status',[['quero','Quero ler'],['lendo','Lendo'],['lido','Lido']],'modal'))}${fld('Total de páginas',inp('book',b,'pages',{type:'number',step:'1',live:'modal'}))}${fld('Página atual',inp('book',b,'page',{type:'number',step:'1',live:'modal'}))}</div>
@@ -1525,7 +1531,7 @@ function bookModal(id){const b=byId(D.lib.books,id);if(!b)return'';const pl=read
   ${fld('Anotações',area('book',b,'notes',7,'Trechos, ideias e o que ficou deste livro'))}
   <div class="m-foot"><button type="button" class="btn danger" data-act="del" data-ent="book" data-id="${b.id}">Excluir livro</button><span class="sp"></span>${b.status==='lendo'&&!isCur?`<button type="button" class="btn" data-act="set-current" data-id="${b.id}">Tornar leitura atual</button>`:''}<button type="button" class="btn primary" data-act="close-modal">Concluir</button></div></div></div>`}
 function mediaModal(id){const m=byId(D.lib.media,id);if(!m)return'';const ep=m.kind!=='filme';
- return `<div class="m-grid">${coverSide('media',m)}<div class="stack"><h2 style="margin:0">Filme, série ou anime</h2>${fld('Título',inp('media',m,'title',{ph:'Nome do título'}))}
+ return `<div class="m-grid">${coverSide('media',m)}<div class="stack"><h2 style="margin:0">Filme, série ou anime</h2><div class="msug-wrap">${fld('Título',inp('media',m,'title',{ph:store.desktop&&store.desktop.suggestTitles?'Comece a digitar e escolha uma sugestão':'Nome do título'}))}<div id="msug" class="msug" role="listbox" aria-label="Sugestões de títulos" hidden></div></div>
   <div class="row3">${fld('Tipo',sel('media',m,'kind',[['filme','Filme'],['serie','Série'],['anime','Anime']],'modal'))}${fld('Situação',sel('media',m,'status',[['quero','Quero ver'],['vendo','Vendo'],['visto','Visto']],'modal'))}${fld(ep?'Terminei em':'Assisti em',inp('media',m,'date',{type:'date'}))}</div>
   ${ep?`<div class="row3">${fld('Temporada',inp('media',m,'season',{type:'number',step:'1'}))}${fld('Episódio atual',inp('media',m,'episode',{type:'number',step:'1'}))}${fld('Episódios na temp. (opc.)',inp('media',m,'episodesTotal',{type:'number',step:'1',ph:'opcional'}))}</div>`:''}
   <div class="fld"><span class="lbl">Minha nota</span>${starsInput('media',m)}</div>
@@ -1661,6 +1667,28 @@ async function runCoverSearch(){const C=ui.cs;if(!C||!String(C.q).trim()||C.st==
  if(ui.cs!==C)return;C.st='';
  if(!r||r.error){C.res=null;C.err=r&&r.error==='rede'?'Não consegui buscar agora. Confira a conexão com a internet e tente de novo.':r&&r.error==='ocupado'?'Uma busca ainda está em andamento. Espere um instante.':'A busca não funcionou desta vez. Tente de novo em instantes.';drawModal();return}
  C.res=r;C.urls=r.items.map(x=>x.thumb?URL.createObjectURL(new Blob([x.thumb],{type:x.type})):'');drawModal()}
+/* ---------- sugestões de títulos enquanto digita (filmes, séries e animes) ---------- */
+let msugT=null,msugSeq=0;
+const MSUG_K={filme:'Filme',serie:'Série',anime:'Anime'};
+function msugClose(){const box=$('#msug');if(box){box.hidden=true;box.innerHTML=''}ui.msug=null}
+function msugQueue(t){clearTimeout(msugT);if(!store.desktop||!store.desktop.suggestTitles)return;const q=t.value.trim(),id=t.dataset.id;
+ if(q.length<2){msugSeq++;msugClose();return}
+ msugT=setTimeout(async()=>{const seq=++msugSeq,m=byId(D.lib.media,id);if(!m)return;let r=null;
+  try{r=await store.desktop.suggestTitles(q,m.kind==='anime'?'anime':'midia')}catch(e){r=null}
+  if(seq!==msugSeq)return;const box=$('#msug');if(!box)return;
+  const items=(r&&r.items)||[];ui.msug={id,items};
+  if(!items.length){box.hidden=true;box.innerHTML='';return}
+  box.innerHTML=items.map((x,i)=>`<button type="button" class="msug-o" role="option" data-act="msug-pick" data-i="${i}"><span class="msug-t">${esc(x.title)}</span><span class="msug-s">${esc([x.year,MSUG_K[x.kind]].filter(Boolean).join(' · '))}</span></button>`).join('')+'<p class="msug-n">O pôster vem junto e passa pelas mesmas verificações das capas.</p>';
+  box.hidden=false},350)}
+async function msugPick(i){const S=ui.msug,x=S&&S.items[i];if(!x)return;const m=byId(D.lib.media,S.id);msugClose();if(!m)return;
+ m.title=x.title;if(MSUG_K[x.kind]&&!(m.kind==='anime'&&x.kind!=='anime'))m.kind=x.kind;touch('lib');drawModal();
+ if(coverSrc(m)||!x.full||!store.assets)return;
+ ui.busy='poster';drawModal();let r=null;try{r=await store.desktop.fetchCover(x.full,x.thumbUrl)}catch(e){r={error:'rede'}}
+ ui.busy=null;
+ if(!r||r.error){drawModal();toast(r&&r.error==='malware'?'O antivírus do Windows encontrou um problema no pôster. Ele foi descartado; escolha outro em "Buscar pôster na internet".':'Não consegui trazer o pôster. Use "Buscar pôster na internet" para escolher outro.');return}
+ try{const blob=await resizeImage(new Blob([r.bytes],{type:r.type}),600,900),up=await store.assets.upload(blob,{type:'image/jpeg'});const it=byId(D.lib.media,m.id);if(!it){store.assets.delete(up.id).catch(()=>{});return}if(it.asset)store.assets.delete(it.asset).catch(()=>{});it.asset=up.id;delete it.img;touch('lib')}
+ catch(e){drawModal();toast('Não consegui usar este pôster. Use "Buscar pôster na internet" para escolher outro.');return}
+ drawModal();toast(r.scan==='ok'?'Pôster aplicado. A imagem passou pelo antivírus do Windows e foi redesenhada pelo painel.':'Pôster aplicado. A imagem foi conferida e redesenhada pelo painel.')}
 async function pickCover(i){const C=ui.cs,x=C&&C.res&&C.res.items[i];if(!x||C.st)return;C.st='pick:'+i;C.perr='';drawModal();
  let r=null;try{r=await store.desktop.fetchCover(x.full,x.thumbUrl)}catch(e){r={error:'rede'}}
  if(ui.cs!==C)return;
@@ -1777,6 +1805,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.moodn!==undefined){const d=dayMut(t.dataset.date),L=moodsOf(d).map(x=>({...x})),i=+t.dataset.moodn;if(L[i]){const nt=t.value.trim().slice(0,240);if(nt)L[i].note=nt;else delete L[i].note;setMoods(d,L)}return}
  if(t.dataset.draftHstep!==undefined){ui.hojeStepDraft=t.value;return}
  if(t.id==='cs-q'){ui.cs.q=t.value;return}
+ if(t.dataset.ent==='media'&&t.dataset.field==='title')msugQueue(t);
  if(t.dataset.draftstep){(ui.stepDraft=ui.stepDraft||{})[t.dataset.draftstep]=t.value;return}
  if(t.dataset.wd){(ui.wd=ui.wd||{})[t.dataset.wd]=t.value;return}
  if(t.dataset.draft){ui.draft[t.dataset.draft]=t.type==='number'?(t.value===''?'':+t.value):t.value;return}
@@ -1991,6 +2020,7 @@ const ACT={
  'cs-go'(){const q=$('#cs-q');if(q)ui.cs.q=q.value;runCoverSearch()},
  'cs-kind'(b){ui.cs.kind=b.dataset.k;drawModal();if(ui.cs.q)runCoverSearch()},
  'cs-pick'(b){pickCover(+b.dataset.i)},
+ 'msug-pick'(b){msugPick(+b.dataset.i)},
  'cs-back'(){closeCoverSearch()}};
 Object.assign(ACT,{
  'draft-flag'(b){ui.draft[b.dataset.k]=!ui.draft[b.dataset.k];drawModal();const n=$(`#modal-root [data-act="draft-flag"][data-k="${b.dataset.k}"]`);if(n)n.focus()},

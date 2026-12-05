@@ -699,16 +699,6 @@ i.bill{box-shadow:inset 0 0 0 1.5px var(--ink-2)}i.late{background:var(--crit)}i
 .cover.poster.nocov .cover-ph{color:var(--ink);font-size:0.8125rem;padding:10px;align-items:center;justify-content:center;text-align:center}
 .media-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .media-search{max-width:240px}
-.media-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
-.mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
-.mrow:first-child{border-top:0;padding-top:2px}
-.mrow-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-.mrow-th{width:34px;height:50px;flex:none;border-radius:5px;overflow:hidden;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:0.75rem;font-weight:600}
-.mrow-th img{width:100%;height:100%;object-fit:cover;display:block}
-.mrow-t{min-width:0;flex:1;text-align:left}
-.mrow-t .linkish{display:block;font-weight:550;overflow-wrap:anywhere}
-.mrow-t small{display:block;font-size:0.8125rem;color:var(--muted);margin-top:2px}
-.mrow-r{display:flex;align-items:center;gap:8px;flex:none}
 .poster-card .shelf{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}
 .empty-hero{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:60ch;padding:8px 0}
 .sj-last{display:block;color:var(--ink-2);margin-top:2px;font-size:0.8125rem;overflow-wrap:anywhere}
@@ -1561,6 +1551,21 @@ button>.xi:only-child{display:block;margin:auto}
 .pv-tri-box b{display:block;font-size:1rem;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
 .pv-vendo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,195px));gap:18px}
 .pv-vendo-card{display:flex;flex-direction:column;min-width:0}
+/* Fila e histórico de filmes e séries: pôsteres do mesmo porte do "Vendo agora" */
+.pv-poster-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 18px;margin:8px 0 22px}
+.pv-mcard{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pv-mcard .item-t{margin-top:2px}
+.pv-mcard-f{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px}
+/* Sugestões de títulos enquanto digita */
+.msug-wrap{position:relative}
+.msug{position:absolute;left:0;right:0;top:100%;z-index:6;margin-top:4px;padding:4px;background:var(--surface);border:1px solid var(--line-2);border-radius:12px;box-shadow:var(--shadow);max-height:330px;overflow:auto}
+.msug[hidden]{display:none}
+.msug-o{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.msug-o:hover,.msug-o:focus-visible{background:var(--soft);outline:none}
+.msug-o:focus-visible{box-shadow:inset 0 0 0 2px var(--acc)}
+.msug-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:550}
+.msug-s{flex:none;font-size:0.75rem;color:var(--muted)}
+.msug-n{margin:4px 10px 6px;font-size:0.75rem;color:var(--muted)}
 .pv-vendo-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
 .pv-list-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .pv-alert-row{width:100%;border:0;border-radius:12px;padding:12px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;text-align:left;background:var(--soft);text-decoration:none;color:var(--ink)}
@@ -1592,6 +1597,7 @@ button>.xi:only-child{display:block;margin:auto}
   .pv-wn{padding:7px 2px}
 
   .pv-vendo-grid{grid-template-columns:repeat(auto-fill,minmax(130px,170px));gap:12px}
+  .pv-poster-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:18px 12px}
 }
 
 </style>

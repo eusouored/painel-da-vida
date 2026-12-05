@@ -6,6 +6,14 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.2.0] - 2026-12-05
+
+### Adicionado
+- Sugestões de títulos enquanto se digita o nome de um filme, série ou anime, com o pôster da sugestão escolhida (verificado como as capas).
+
+### Alterado
+- Fila e histórico de filmes e séries com pôsteres grandes em vez de miniaturas.
+
 ## [1.1.1] - 2026-11-30
 
 ### Corrigido
@@ -56,6 +64,7 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/eusouored/painel-da-vida/releases/tag/v1.1.0

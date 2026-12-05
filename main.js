@@ -448,6 +448,10 @@ function registerIpc() {
     coverBusy = true;
     try { return await covers.search(net, q.slice(0, 120), kind); } catch (e) { return { error: 'rede' }; } finally { coverBusy = false; }
   });
+  handle('cover:suggest', async (q, kind) => {
+    if (typeof q !== 'string' || !q.trim()) return { items: [] };
+    try { return await covers.suggest(net, q.slice(0, 80), kind === 'anime' ? 'anime' : 'midia'); } catch (e) { return { error: 'rede' }; }
+  });
   handle('cover:fetch', async (full, fallback) => {
     const ok = u => typeof u === 'string' && u.length < 2000;
     if (!ok(full) || (fallback != null && !ok(fallback))) return { error: 'bloqueado' };

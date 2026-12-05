@@ -68,29 +68,29 @@ function parse(url, j, kind) {
   }
   if (/tvmaze\.com/.test(url)) for (const x of Array.isArray(j) ? j : []) {
     const s = x.show || {}, im = s.image || {}; if (!im.medium) continue;
-    out.push({ title: cut(s.name), sub: cut([(s.premiered || '').slice(0, 4), (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || ''].filter(Boolean).join(', ')), thumbUrl: https(im.medium), full: https(im.original || im.medium) });
+    out.push({ title: cut(s.name), sub: cut([(s.premiered || '').slice(0, 4), (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || ''].filter(Boolean).join(', ')), thumbUrl: https(im.medium), full: https(im.original || im.medium), kind: 'serie', year: (s.premiered || '').slice(0, 4) });
   }
   if (/jikan\.moe/.test(url)) for (const a of (j && j.data) || []) {
     const im = (a.images && a.images.jpg) || {}; if (!im.image_url) continue;
-    out.push({ title: cut(a.title_english || a.title), sub: cut([a.year || '', a.type || ''].filter(Boolean).join(', ')), thumbUrl: https(im.image_url), full: https(im.large_image_url || im.image_url) });
+    out.push({ title: cut(a.title_english || a.title), sub: cut([a.year || '', a.type || ''].filter(Boolean).join(', ')), thumbUrl: https(im.image_url), full: https(im.large_image_url || im.image_url), kind: 'anime', year: String(a.year || '') });
   }
   if (/media-imdb\.com/.test(url)) for (const d of (j && j.d) || []) {
     const ok = IMDB_KIND[kind] || Object.assign({}, IMDB_KIND.filme, IMDB_KIND.serie), im = d.i && d.i.imageUrl;
     if (!im || !ok[d.qid]) continue;
-    out.push({ title: cut(d.l), sub: cut([d.y, ok[d.qid]].filter(Boolean).join(', ')), thumbUrl: imdbSize(https(im), 300), full: imdbSize(https(im), 900) });
+    out.push({ title: cut(d.l), sub: cut([d.y, ok[d.qid]].filter(Boolean).join(', ')), thumbUrl: imdbSize(https(im), 300), full: imdbSize(https(im), 900), kind: IMDB_KIND.filme[d.qid] ? 'filme' : 'serie', year: String(d.y || '') });
   }
   if (/kitsu\.(io|app)/.test(url)) for (const a of (j && j.data) || []) {
     const at = a.attributes || {}, im = at.posterImage || {}, t = at.titles || {}; if (!im.small && !im.medium) continue;
-    out.push({ title: cut(t.pt_br || t.en || at.canonicalTitle || t.en_jp), sub: cut([(at.startDate || '').slice(0, 4), at.subtype || ''].filter(Boolean).join(', ')), thumbUrl: https(im.small || im.medium), full: https(im.large || im.original || im.medium || im.small) });
+    out.push({ title: cut(t.pt_br || t.en || at.canonicalTitle || t.en_jp), sub: cut([(at.startDate || '').slice(0, 4), at.subtype || ''].filter(Boolean).join(', ')), thumbUrl: https(im.small || im.medium), full: https(im.large || im.original || im.medium || im.small), kind: 'anime', year: (at.startDate || '').slice(0, 4) });
   }
   if (/anilist\.co/.test(url)) for (const m of (j && j.data && j.data.Page && j.data.Page.media) || []) {
     const c = m.coverImage || {}, t = m.title || {}; if (!c.large) continue;
-    out.push({ title: cut(t.english || t.romaji), sub: cut([m.seasonYear || '', m.format || ''].filter(Boolean).join(', ')), thumbUrl: https(c.large), full: https(c.extraLarge || c.large) });
+    out.push({ title: cut(t.english || t.romaji), sub: cut([m.seasonYear || '', m.format || ''].filter(Boolean).join(', ')), thumbUrl: https(c.large), full: https(c.extraLarge || c.large), kind: 'anime', year: String(m.seasonYear || '') });
   }
   if (/justwatch\.com/.test(url)) for (const e of (j && j.data && j.data.popularTitles && j.data.popularTitles.edges) || []) {
     const n = e.node || {}, c = n.content || {}, m = /^\/poster\/(\d+)\/\{profile\}\/([a-z0-9-]+)\.\{format\}$/.exec(c.posterUrl || ''); if (!m) continue;
     const img = size => `https://images.justwatch.com/poster/${m[1]}/${size}/${m[2]}.jpg`;
-    out.push({ title: cut(c.title), sub: cut([c.originalReleaseYear || '', n.objectType === 'SHOW' ? 'Série' : n.objectType === 'MOVIE' ? 'Filme' : ''].filter(Boolean).join(', ')), thumbUrl: img('s276'), full: img('s718') });
+    out.push({ title: cut(c.title), sub: cut([c.originalReleaseYear || '', n.objectType === 'SHOW' ? 'Série' : n.objectType === 'MOVIE' ? 'Filme' : ''].filter(Boolean).join(', ')), thumbUrl: img('s276'), full: img('s718'), kind: n.objectType === 'SHOW' ? 'serie' : 'filme', year: String(c.originalReleaseYear || '') });
   }
   return out;
 }
@@ -181,6 +181,34 @@ async function search(net, q, kind, opt = {}) {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
+// Sugestões enquanto a pessoa digita o nome de um filme, série ou anime. Só texto (nome, ano e tipo),
+// para responder rápido; o pôster da sugestão escolhida vem depois por fetchCover, com todas as verificações.
+const SUG = {
+  midia: q => [justwatch(q, ['MOVIE', 'SHOW']), `https://v3.sg.media-imdb.com/suggestion/titles/x/${enc(q)}.json`],
+  anime: q => [justwatch(q, ['MOVIE', 'SHOW']), { url: 'https://graphql.anilist.co', body: JSON.stringify({ query: ANILIST, variables: { q } }) },
+    `https://kitsu.io/api/edge/anime?filter%5Btext%5D=${enc(q)}&page%5Blimit%5D=10`]
+};
+const normT = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+async function suggest(net, q, kind, opt = {}) {
+  q = cut(q, 80); const k = kind === 'anime' ? 'anime' : 'midia';
+  if (q.length < 2) return { items: [] };
+  const lists = await Promise.all(SUG[k](q).map(async x => {
+    const u = typeof x === 'string' ? x : x.url, o = typeof x === 'string' ? opt : Object.assign({}, opt, { body: x.body });
+    try { return parse(u, JSON.parse((await getBytes(net, u, MAX_JSON, API_HOST, o)).toString('utf8')), 'midia'); } catch (e) { return null; }
+  }));
+  if (lists.every(l => l === null)) return { error: 'rede' };
+  // O JustWatch vem primeiro (nomes como saíram no Brasil); das outras fontes entra só o que ele não trouxe.
+  const out = [], names = new Set(), slots = new Set();
+  lists.forEach((l, n) => { for (const x of l || []) {
+    if (k === 'anime') x.kind = 'anime';
+    const nk = normT(x.title) + '|' + x.year, sk = x.kind + '|' + x.year;
+    if (!x.title || names.has(nk) || (n > 0 && slots.has(sk) && k !== 'anime')) continue;
+    names.add(nk); if (n === 0) slots.add(sk);
+    out.push({ title: x.title, year: x.year || '', kind: x.kind || '', full: x.full, thumbUrl: x.thumbUrl });
+  } });
+  return { items: out.slice(0, 8) };
+}
+
 async function fetchCover(net, full, fallback, opt = {}) {
   let last = 'rede';
   for (const u of [full, fallback].filter(Boolean)) {
@@ -206,4 +234,4 @@ async function scanBytes(buf, opt = {}) {
   finally { fs.rmSync(dir, { recursive: true, force: true }); }
 }
 
-module.exports = { API, search, scanBytes, fetchCover, parse, magic, getBytes, API_HOST, IMG_HOST };
+module.exports = { API, search, suggest, scanBytes, fetchCover, parse, magic, getBytes, API_HOST, IMG_HOST };

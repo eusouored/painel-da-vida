@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('painel', {
   deleteAsset: id => ipcRenderer.invoke('asset:delete', id),
   saveFile: (name, buf) => ipcRenderer.invoke('file:save', name, buf),
   searchCovers: (q, kind) => ipcRenderer.invoke('cover:search', q, kind),
+  suggestTitles: (q, kind) => ipcRenderer.invoke('cover:suggest', q, kind),
   fetchCover: (full, fallback) => ipcRenderer.invoke('cover:fetch', full, fallback),
   scanImage: bytes => ipcRenderer.invoke('cover:scan', bytes),
   onChanged: cb => {

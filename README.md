@@ -89,7 +89,7 @@ Get-FileHash .\Painel-da-Vida-Instalador-1.1.0.exe -Algorithm SHA256
 ## Seus dados e privacidade
 
 - **Tudo fica na pasta que você escolher**, em arquivos JSON legíveis (`core.json`, `fin.json`, `log-2026.json` e outros). Nada é enviado para servidores do projeto, porque eles não existem.
-- **A única conexão com a internet** é a busca de capas e pôsteres, feita só quando você pede e enviando apenas o título pesquisado: livros no Apple Books, Google Livros e Open Library; filmes e séries no JustWatch, IMDb e TVmaze; animes no MyAnimeList (Jikan), Kitsu, AniList e JustWatch.
+- **A única conexão com a internet** é a busca de capas e pôsteres, feita só quando você pede (ou, em filmes e séries, enquanto digita o nome, para sugerir títulos) e enviando apenas o título pesquisado: livros no Apple Books, Google Livros e Open Library; filmes e séries no JustWatch, IMDb e TVmaze; animes no MyAnimeList (Jikan), Kitsu, AniList e JustWatch.
 - **Cada imagem baixada é conferida** antes de aparecer: só vem de endereços conhecidos e por https, tem limite de tamanho, precisa ser de fato JPG, PNG ou WebP, passa pelo antivírus do Windows (Microsoft Defender) e é redesenhada pelo painel antes de ser guardada, o que descarta qualquer conteúdo escondido no arquivo.
 - **Proteção contra perda**: antes de sobrescrever um arquivo, o painel guarda uma cópia do dia em `copias/`. Se o mesmo arquivo for alterado em outro computador ao mesmo tempo, o painel percebe, abre a versão mais nova e avisa.
 - **Sem telemetria**, sem anúncios e sem conta.

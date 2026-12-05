@@ -153,5 +153,23 @@ function fakeNet(routes) {
     assert.strictEqual(r.error, 'malware');
   }
   console.log('ok: filmes, séries e animes com as mesmas checagens das capas de livro');
+  // 7. sugestões enquanto digita: só o texto, sem baixar nenhuma imagem
+  { const q5 = 'interestelar', R = {}, jwS = { data: { popularTitles: { edges: [
+      { node: { objectType: 'MOVIE', content: { title: 'Interestelar', originalReleaseYear: 2014, posterUrl: '/poster/1/{profile}/interstellar.{format}' } } },
+      { node: { objectType: 'SHOW', content: { title: 'Interestelar: a série', originalReleaseYear: 2030, posterUrl: '/poster/2/{profile}/x.{format}' } } }] } } };
+    R['https://apis.justwatch.com/graphql'] = { body: jwS };
+    R['https://v3.sg.media-imdb.com/suggestion/titles/x/' + encodeURIComponent(q5) + '.json'] = { body: { d: [
+      { l: 'Interstellar', qid: 'movie', y: 2014, i: { imageUrl: 'https://m.media-amazon.com/images/M/i@._V1_.jpg' } },
+      { l: 'The Science of Interstellar', qid: 'movie', y: 2015, i: { imageUrl: 'https://m.media-amazon.com/images/M/s@._V1_.jpg' } }] } };
+    const n5 = fakeNet(R), s5 = await C.suggest(n5, q5, 'midia');
+    assert.deepStrictEqual(s5.items.map(x => [x.title, x.year, x.kind]), [['Interestelar', '2014', 'filme'], ['Interestelar: a série', '2030', 'serie'], ['The Science of Interstellar', '2015', 'filme']], 'nome do JustWatch primeiro, sem repetir o mesmo filme do IMDb');
+    assert.ok(n5.log.every(u => /justwatch|media-imdb\.com\/suggestion/.test(u)), 'nenhuma imagem é baixada nas sugestões');
+    assert.ok(s5.items[0].full.startsWith('https://images.justwatch.com/'));
+    assert.deepStrictEqual((await C.suggest(fakeNet({}), 'a', 'midia')).items, [], 'menos de duas letras não busca');
+    assert.strictEqual((await C.suggest(fakeNet({}), q5, 'midia')).error, 'rede');
+    const R6 = {}; R6['https://apis.justwatch.com/graphql'] = { body: jwS };
+    const s6 = await C.suggest(fakeNet(R6), q5, 'anime'); assert.ok(s6.items.every(x => x.kind === 'anime'), 'na busca de anime tudo vira anime');
+  }
+  console.log('ok: sugestões de títulos enquanto digita');
   console.log('TODOS OS TESTES PASSARAM');
 })().catch(e => { console.error('FALHOU', e); process.exit(1); });
