@@ -39,7 +39,7 @@ jobs:
           (cd saida && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Publicar na página de versões
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: Painel da Vida ${{ env.VER }}
           body_path: docs/notas-de-versao/${{ env.VER }}.md
