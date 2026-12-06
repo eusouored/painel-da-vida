@@ -38,7 +38,7 @@ Cada parte do painel é um arquivo em `dados/`:
 | `core.json` | ajustes, hábitos, metas, próximos passos, projetos e revisões |
 | `log-AAAA.json` | check-ins de cada dia do ano: sono, humor, hábitos e notas |
 | `edu.json` | cursos, matérias, sessões de estudo, provas e revisões |
-| `work.json` | horas de trabalho e cronômetro |
+| `work.json` | horas de trabalho e cronômetro do expediente (`timer`: início, pausas acumuladas em `paused` e pausa aberta em `pauseAt`; cada lançamento por horário guarda os minutos de pausa em `brk`) |
 | `fin.json` | renda, contas, cartões, reserva, dívidas e orçamento |
 | `tx-AAAA.json` | lançamentos do extrato do ano |
 

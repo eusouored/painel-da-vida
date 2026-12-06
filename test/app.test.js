@@ -542,3 +542,45 @@ test('janela de importação mostra duplicados confirmados, possíveis duplicado
   assert.match(html, /1 pagamento de fatura ficou sem cartão identificado/);
   assert.match(html, /Importar 3 lançamentos/);
 });
+
+test('expediente com pausa: o tempo parado não conta e vira o campo Pausas do lançamento', () => {
+  const { pv, ctx } = loadApp('2026-03-16T08:00:00');
+  pv('hydrate')({});
+  const H = 3600000;
+  pv("ACT['wtimer-start']({dataset:{}})");
+  ctx.__NOW += 4 * H; pv("ACT['wtimer-pause']()");
+  assert.equal(pv('wWorkMin(D.work.timer)'), 240);
+  ctx.__NOW += H; // pausa em andamento não soma trabalho
+  assert.equal(pv('wWorkMin(D.work.timer)'), 240);
+  assert.equal(pv('wPauseMin(D.work.timer)'), 60);
+  pv("ACT['wtimer-resume']()");
+  // o estado da pausa sobrevive a salvar e abrir de novo
+  pv("hydrate(JSON.parse(JSON.stringify({work:D.work})))");
+  const tm = plain(pv('D.work.timer'));
+  assert.equal(tm.paused, H); assert.equal(tm.pauseAt, null);
+  ctx.__NOW += 4 * H; pv("ACT['wtimer-stop']()");
+  const d = plain(pv('ui.draft'));
+  assert.equal(d.start, '08:00'); assert.equal(d.end, '17:00'); assert.equal(d.brk, '60');
+  pv("ACT['save-entry']()");
+  const e = plain(pv('D.work.entries[0]'));
+  assert.equal(e.min, 480); assert.equal(e.brk, 60); assert.equal(pv('D.work.timer'), null);
+  // editar reabre por horário, com a pausa preenchida
+  pv(`ACT['edit-entry']({dataset:{id:'${e.id}'}})`);
+  const ed = plain(pv('ui.draft'));
+  assert.equal(ed.mode, 'interval'); assert.equal(ed.brk, '60');
+});
+
+test('encerrar durante a pausa termina o expediente na hora em que a pausa começou', () => {
+  const { pv, ctx } = loadApp('2026-03-16T09:00:00');
+  pv('hydrate')({});
+  pv("ACT['wtimer-start']({dataset:{}})");
+  ctx.__NOW += 3 * 3600000; pv("ACT['wtimer-pause']()");
+  ctx.__NOW += 5 * 3600000; pv("ACT['wtimer-stop']()");
+  const d = plain(pv('ui.draft'));
+  assert.equal(d.end, '12:00'); assert.equal(d.brk, '');
+  // pausa inválida ou maior que o intervalo não salva
+  pv("ui.draft.brk='4h'"); pv("ACT['save-entry']()"); assert.equal(plain(pv('D.work.entries')).length, 0);
+  pv("ui.draft.brk='abc'"); pv("ACT['save-entry']()"); assert.equal(plain(pv('D.work.entries')).length, 0);
+  pv("ui.draft.brk='1h30'"); pv("ACT['save-entry']()");
+  assert.equal(plain(pv('D.work.entries[0]')).min, 90);
+});

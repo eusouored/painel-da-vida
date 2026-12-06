@@ -133,9 +133,9 @@ function hydrate(raw){const d=defaults(),isDate=v=>/^\d{4}-\d\d-\d\d$/.test(Stri
  d.edu.weeks=d.edu.weeks&&typeof d.edu.weeks==='object'&&!Array.isArray(d.edu.weeks)?d.edu.weeks:{};
  {const tm=d.edu.timer;d.edu.timer=tm&&typeof tm==='object'&&isFinite(+tm.start)&&+tm.start>0?{start:+tm.start,subject:String(tm.subject||'')}:null}
  for(const c of d.edu.courses)fixNums(c,['hours']);
- d.work.entries=fixIds(d.work.entries).filter(e=>/^\d{4}-\d\d-\d\d$/.test(String(e.date||'')));for(const e of d.work.entries)fixNums(e,['min']);
+ d.work.entries=fixIds(d.work.entries).filter(e=>/^\d{4}-\d\d-\d\d$/.test(String(e.date||'')));for(const e of d.work.entries)fixNums(e,['min','brk']);
  d.work.weeks=d.work.weeks&&typeof d.work.weeks==='object'&&!Array.isArray(d.work.weeks)?d.work.weeks:{};
- {const tm=d.work.timer;d.work.timer=tm&&typeof tm==='object'&&isFinite(+tm.start)&&+tm.start>0?{start:+tm.start,project:String(tm.project||'')}:null}
+ {const tm=d.work.timer;d.work.timer=tm&&typeof tm==='object'&&isFinite(+tm.start)&&+tm.start>0?{start:+tm.start,project:String(tm.project||''),paused:Math.max(0,+tm.paused||0),pauseAt:+tm.pauseAt>=+tm.start?+tm.pauseAt:null}:null}
  for(const x of d.core.projects)fixNums(x,['value','rate','paid']);
  for(const x of d.core.steps)if(x.time&&!/^\d\d:\d\d$/.test(String(x.time)))x.time='';
  for(const x of d.edu.subjects)fixNums(x,['weight','weekly','absences','maxAbs','minGrade']);
@@ -844,6 +844,12 @@ function ensureStudyHabit(){let h=studyH();if(!h){h={id:'estudo',name:'Tempo est
 const dayMin=d=>{const h=studyH(),ss=sum(D.edu.sessions.filter(s=>s.date===d).map(s=>+s.min||0));return Math.max(h?hval(h,d):0,ss)};
 function weekGoalMin(){const h=studyH();if(!h||!+h.goal)return 0;return h.per==='dia'?+h.goal*7:h.per==='semana'?+h.goal:Math.round(+h.goal/PER[h.per].d*7)}
 const elapsedMin=tm=>Math.max(0,Math.round((Date.now()-(+tm.start||Date.now()))/60000));
+// Expediente com pausas: o tempo parado não conta como trabalho.
+const wPauseMin=tm=>Math.max(0,Math.round(((+tm.paused||0)+(tm.pauseAt?Math.max(0,Date.now()-tm.pauseAt):0))/60000));
+const wWorkMin=tm=>Math.max(0,Math.round(((tm.pauseAt||Date.now())-(+tm.start||Date.now())-(+tm.paused||0))/60000));
+// Minutos de pausa informados num lançamento ("45", "1h", "1h30"); vazio é zero, inválido é NaN.
+const brkMin=v=>String(v??'').trim()===''?0:parseDur(v);
+const entryRngMin=e=>e.start&&e.end&&normHM(e.start)===e.start&&normHM(e.end)===e.end?hmDiff(e.start,e.end)-(+e.brk||0):null;
 // Ciclo de estudos: a meta da semana é dividida entre as matérias pelo peso e pela dificuldade; a próxima da vez é a mais atrasada.
 function cycle(){const subs=D.edu.subjects.filter(s=>!s.off),ws=weekStart(today()),we=addDays(ws,6),T=weekGoalMin(),done={},last={};
  for(const s of D.edu.sessions){if(!s.subject)continue;if(s.date>=ws&&s.date<=we)done[s.subject]=(done[s.subject]||0)+(+s.min||0);if(!last[s.subject]||s.date>last[s.subject])last[s.subject]=s.date}
@@ -1005,7 +1011,9 @@ function todayCard(){const t=today(),T=wTasks().filter(wFilt),open=T.filter(s=>!
 function hoursCard(){const h=workH(),t=today(),wk=weekDays(),hrs=wk.map(dayHours),tot=sum(hrs),G=weekExpected(),dg=h&&h.per==='dia'?+h.goal||0:0,tm=D.work.timer,ws=wk[0];
  const ent=D.work.entries.filter(e=>e.date>=ws&&e.date<=wk[6]),bill=sum(ent.filter(e=>e.bill).map(e=>+e.min||0))/60,over=G&&tot>G+.01;
  const tp=tm&&proj(tm.project);
- const run=tm?`<div class="timer" role="status"><span class="live" aria-hidden="true"></span><span class="timer-t">Trabalhando${tp?' em '+esc(tp.name):''} desde ${esc(hhmm(tm.start))}, há <b data-timer="${+tm.start}">${hmMin(elapsedMin(tm))}</b></span><span class="timer-a"><button type="button" class="btn sm primary" data-act="wtimer-stop">Encerrar e lançar</button><button type="button" class="btn sm" data-act="wtimer-cancel">Descartar</button></span></div>`:'';
+ const tpz=tm&&tm.pauseAt,tpm=tm?wPauseMin(tm):0,tbtn=`<button type="button" class="btn sm primary" data-act="wtimer-stop">Encerrar e lançar</button><button type="button" class="btn sm" data-act="wtimer-cancel">Descartar</button>`;
+ const run=!tm?'':tpz?`<div class="timer paused" role="status"><span class="live" aria-hidden="true"></span><span class="timer-t">Em pausa desde ${esc(hhmm(tm.pauseAt))}, há <b data-timer="${+tm.pauseAt}">${hmMin(Math.max(0,Math.round((Date.now()-tm.pauseAt)/60000)))}</b>. ${hmMin(wWorkMin(tm))} trabalhadas${tp?' em '+esc(tp.name):''} desde ${esc(hhmm(tm.start))}.</span><span class="timer-a"><button type="button" class="btn sm primary" data-act="wtimer-resume">Retomar</button>${tbtn.replace(' primary','')}</span></div>`
+  :`<div class="timer" role="status"><span class="live" aria-hidden="true"></span><span class="timer-t">Trabalhando${tp?' em '+esc(tp.name):''} desde ${esc(hhmm(tm.start))}, há <b data-timer="${+tm.start+(+tm.paused||0)}">${hmMin(wWorkMin(tm))}</b>${tpm?`, sem contar ${hmMin(tpm)} de pausa`:''}</span><span class="timer-a"><button type="button" class="btn sm" data-act="wtimer-pause">Pausar</button>${tbtn}</span></div>`;
  const hero=`<div class="hero-n"><b>${fmtH(tot)}</b><span>${G?(over?`trabalhadas, ${fmtH(tot-G)} além das ${fmtH(G)} esperadas na semana`:`de ${fmtH(G)} esperadas na semana${dg?` (${fmtH(dg)} por dia útil)`:''}, faltam ${fmtH(G-tot)}`):'trabalhadas nesta semana'}${bill?`. ${fmtH(bill)} faturáveis`:''}</span></div>${G?`<div class="meter t-meter ${over?'warn':''}"><i style="width:${Math.round(clamp(tot/G,0,1)*100)}%"></i></div>`:''}`;
  const DN=['seg','ter','qua','qui','sex','sáb','dom'],rec=d=>{const x=dayGet(d);return!!(h&&x&&x.h&&x.h[h.id]!=null)||D.work.entries.some(e=>e.date===d)};
  const miss=wk.filter(d=>d<t&&isWorkday(d)&&!rec(d));
@@ -1016,7 +1024,7 @@ function hoursCard(){const h=workH(),t=today(),wk=weekDays(),hrs=wk.map(dayHours
  const off=h&&h.off?`<p class="formula">O hábito “Horas de trabalho” está pausado, então estas horas não aparecem no check-in de Hoje. <button type="button" class="linkish sm" data-act="habit-onoff" data-id="trabalho-h">Mostrar no check-in</button></p>`:'';
  const missH=miss.length?`<p class="formula">Sem horas registradas: ${esc(miss.map(d=>wdShort(d)).join(', '))}. Use “Lançar horas” para preencher.</p>`:'';
  const last=D.work.entries.slice().sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0).slice(0,5);
- const recH=last.length?`<div class="now-h"><h3>Últimos lançamentos</h3></div><ul class="ses">${last.map(e=>{const p=proj(e.project),hasRng=Boolean(e.start&&e.end&&normHM(e.start)===e.start&&normHM(e.end)===e.end&&hmDiff(e.start,e.end)===+e.min);return `<li><span class="ses-d">${e.date===t?'hoje':e.date===addDays(t,-1)?'ontem':esc(fmtDate(e.date))}</span><span class="ses-b"><button type="button" class="linkish" data-act="edit-entry" data-id="${e.id}">${esc(p?p.name:'Sem projeto')}</button><small>${[hasRng?`das ${esc(e.start)} às ${esc(e.end)}`:'duração manual',e.bill?'faturável':''].filter(Boolean).join(', ')}</small></span><span class="ses-m">${fmtH((+e.min||0)/60)}</span><button type="button" class="ib sm ghost" data-act="del-entry" data-id="${e.id}" aria-label="Apagar o lançamento de ${esc(fmtDate(e.date))}">${XI}</button></li>`}).join('')}</ul>`:'';
+ const recH=last.length?`<div class="now-h"><h3>Últimos lançamentos</h3></div><ul class="ses">${last.map(e=>{const p=proj(e.project),hasRng=entryRngMin(e)===+e.min;return `<li><span class="ses-d">${e.date===t?'hoje':e.date===addDays(t,-1)?'ontem':esc(fmtDate(e.date))}</span><span class="ses-b"><button type="button" class="linkish" data-act="edit-entry" data-id="${e.id}">${esc(p?p.name:'Sem projeto')}</button><small>${[hasRng?`das ${esc(e.start)} às ${esc(e.end)}${+e.brk?`, ${hmMin(+e.brk)} de pausa`:''}`:'duração manual',e.bill?'faturável':''].filter(Boolean).join(', ')}</small></span><span class="ses-m">${fmtH((+e.min||0)/60)}</span><button type="button" class="ib sm ghost" data-act="del-entry" data-id="${e.id}" aria-label="Apagar o lançamento de ${esc(fmtDate(e.date))}">${XI}</button></li>`}).join('')}</ul>`:'';
  return card('Horas',run+hero+chart+quick+acts+ge+missH+off+recH,{cls:'time-card'})}
 
 function dueCard(){const t=today(),T=wTasks().filter(wFilt).filter(s=>!s.done),fut=T.filter(s=>s.due&&s.due>t),nod=T.filter(s=>!s.due),f=ui.wf;
@@ -1080,10 +1088,15 @@ function taskModal(){const s=ui.draft,isNew=!byId(D.core.steps,s.id),pp=people()
   ${swRow('wait','Depende de outra pessoa','Aguardando resposta, aprovação ou tarefa delegada. Aparece em “Aguardando outras pessoas”.')}
   ${fld('Anotações',darea('notes',4,'Pauta, combinados da reunião, links'))}
   <div class="m-foot">${isNew?'':`<button type="button" class="btn danger" data-act="del-task" data-id="${s.id}">Excluir tarefa</button>`}<span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="save-task">Salvar tarefa</button></div></div>`}
-function entryModal(){const e=ui.draft,mode=e.mode==='manual'?'manual':'interval',m=e.start&&e.end?hmDiff(e.start,e.end):null,isEdit=!!e._old;
+function entryCalc(e){const span=e.start&&e.end&&normHM(e.start)===e.start&&normHM(e.end)===e.end?hmDiff(e.start,e.end):null,b=brkMin(e.brk);
+ if(!(span>0))return 'Informe horário de início e término.';
+ if(isNaN(b))return 'Escreva a pausa em minutos, por exemplo 45, ou como 1h30.';
+ if(b>=span)return 'A pausa ficou maior que o tempo entre os horários.';
+ return b?`Das ${esc(e.start)} às ${esc(e.end)} são ${fmtH(span/60)}. Sem a pausa de ${hmMin(b)}, contam <strong>${fmtH((span-b)/60)}</strong>.`:`Duração calculada pelos horários: <strong>${fmtH(span/60)}</strong>.`}
+function entryModal(){const e=ui.draft,mode=e.mode==='manual'?'manual':'interval',isEdit=!!e._old;
  const modeBar=`<div class="seg-clean entry-mode-seg" role="group" aria-label="Forma de informar o tempo"><button type="button" data-act="entry-mode" data-mode="interval" class="${mode==='interval'?'active':''}" aria-pressed="${mode==='interval'}">Por horário de início e fim</button><button type="button" data-act="entry-mode" data-mode="manual" class="${mode==='manual'?'active':''}" aria-pressed="${mode==='manual'}">Informar duração manual</button></div>`;
  const body=mode==='interval'
-  ?`<div class="row2">${fld('Comecei às',dfield('start',{type:'time',live:1}))}${fld('Terminei às',dfield('end',{type:'time',live:1}))}</div><p class="formula" style="margin:0">${m!=null&&m>0?`Duração calculada pelos horários: <strong>${fmtH(m/60)}</strong>.`:'Informe horário de início e término.'}</p>`
+  ?`<div class="row3">${fld('Comecei às',dfield('start',{type:'time'}))}${fld('Terminei às',dfield('end',{type:'time'}))}${fld('Pausas',dfield('brk',{ph:'Ex.: 45 min'}))}</div><p class="formula" id="entry-calc" style="margin:0" aria-live="polite">${entryCalc(e)}</p>`
   :`${fld('Quanto tempo',dfield('dur',{ph:'Ex.: 8h, 7h30 ou 45 min'}))}<p class="formula" style="margin:0">Registre apenas o tempo dedicado, sem informar horários.</p>`;
  return `<h2>${isEdit?'Editar horas lançadas':'Lançar horas'}</h2><div class="stack">${fld('Dia',dfield('date',{type:'date'}))}${modeBar}${body}
   ${fld('Projeto ou cliente',dsel('project',[['','Sem projeto'],...D.core.projects.filter(p=>p.status!=='entregue'||p.id===e.project).map(p=>[p.id,(p.name||'Projeto sem nome')+(p.status==='entregue'?' (entregue)':'')])]))}
@@ -1831,7 +1844,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.ent==='media'&&t.dataset.field==='title')msugQueue(t);
  if(t.dataset.draftstep){(ui.stepDraft=ui.stepDraft||{})[t.dataset.draftstep]=t.value;return}
  if(t.dataset.wd){(ui.wd=ui.wd||{})[t.dataset.wd]=t.value;return}
- if(t.dataset.draft){ui.draft[t.dataset.draft]=t.type==='number'?(t.value===''?'':+t.value):t.value;return}
+ if(t.dataset.draft){ui.draft[t.dataset.draft]=t.type==='number'?(t.value===''?'':+t.value):t.value;const c=/^(start|end|brk)$/.test(t.dataset.draft)&&$('#entry-calc');if(c)c.innerHTML=entryCalc(ui.draft);return}
  if(!isText(t))return;
  if(t.dataset.ent)applyField(t,false);else if(t.dataset.path)applyPath(t);else if(t.dataset.day)applyDay(t)});
 document.addEventListener('change',async e=>{const t=e.target;
@@ -2105,26 +2118,29 @@ Object.assign(ACT,{
  'wh-step'(b){const h=ensureWorkHabit(),t=today();setHabitVal(t,h.id,Math.max(0,f2(hval(h,t)+(+b.dataset.d)*.5)));render()},
  'wgoal'(){ui.wGoalEdit=!ui.wGoalEdit;render();const n=$(ui.wGoalEdit?'#wg-h':'[data-act="wgoal"]');if(n)n.focus()},
  'wtimer-start'(){if(D.work.timer)return;const f=ui.wf;D.work.timer={start:Date.now(),project:f&&f.t==='p'?f.v:''};touch('work');render();toast('Expediente começou. Quando terminar, clique em “Encerrar e lançar”.')},
- 'wtimer-stop'(){const tm=D.work.timer;if(!tm)return;const m=elapsedMin(tm);ui.draft={date:iso(new Date(+tm.start)),mode:'interval',start:hhmm(tm.start),end:hhmm(Date.now()),dur:'',project:tm.project||'',bill:!!(proj(tm.project)&&+proj(tm.project).rate>0),fromTimer:true};
+ 'wtimer-stop'(){const tm=D.work.timer;if(!tm)return;const m=wWorkMin(tm),pb=Math.round((+tm.paused||0)/60000);ui.draft={date:iso(new Date(+tm.start)),mode:'interval',start:hhmm(tm.start),end:hhmm(tm.pauseAt||Date.now()),brk:pb?String(pb):'',dur:'',project:tm.project||'',bill:!!(proj(tm.project)&&+proj(tm.project).rate>0),fromTimer:true};
   openModal(entryModal,'narrow');if(m>960)toast('O expediente ficou aberto por mais de 16 horas. Confira os horários antes de lançar.')},
+ 'wtimer-pause'(){const tm=D.work.timer;if(!tm||tm.pauseAt)return;tm.pauseAt=Date.now();touch('work');render();toast('Pausa iniciada. Esse tempo não conta como trabalho.')},
+ 'wtimer-resume'(){const tm=D.work.timer;if(!tm||!tm.pauseAt)return;const p=Math.max(0,Date.now()-tm.pauseAt);tm.paused=(+tm.paused||0)+p;tm.pauseAt=null;touch('work');render();{const pm=Math.round(p/60000);toast(pm?`De volta ao trabalho, depois de ${hmMin(pm)} de pausa.`:'De volta ao trabalho.')}},
  async 'wtimer-cancel'(){if(!await ask({title:'Descartar o expediente aberto?',body:'<p>O tempo contado até agora não é lançado.</p>',ok:'Descartar',cancel:'Continuar contando'}))return;D.work.timer=null;touch('work');render()},
  'add-entry'(){const f=ui.wf;ui.draft={date:today(),mode:'interval',start:'',end:'',dur:'',project:f&&f.t==='p'?f.v:'',bill:false};openModal(entryModal,'narrow')},
- 'edit-entry'(b){const x=byId(D.work.entries,b.dataset.id);if(!x)return;const hasInt=Boolean(x.start&&x.end&&normHM(x.start)===x.start&&normHM(x.end)===x.end&&hmDiff(x.start,x.end)===+x.min);ui.draft={...x,_old:x.id,mode:hasInt?'interval':'manual',dur:hasInt?'':fmtH((+x.min||0)/60),start:hasInt?x.start:'',end:hasInt?x.end:''};openModal(entryModal,'narrow')},
+ 'edit-entry'(b){const x=byId(D.work.entries,b.dataset.id);if(!x)return;const hasInt=entryRngMin(x)===+x.min;ui.draft={...x,_old:x.id,mode:hasInt?'interval':'manual',dur:hasInt?'':fmtH((+x.min||0)/60),start:hasInt?x.start:'',end:hasInt?x.end:'',brk:hasInt&&+x.brk?String(x.brk):''};openModal(entryModal,'narrow')},
  'entry-mode'(b){const d=ui.draft,nxt=b.dataset.mode==='manual'?'manual':'interval';if(!d||d.mode===nxt)return;
-  if(nxt==='manual'){if(!String(d.dur||'').trim()&&d.start&&d.end){const m=hmDiff(d.start,d.end);if(m>0)d.dur=fmtH(m/60)}d._savedInterval={start:d.start||'',end:d.end||''};d.start='';d.end=''}
-  else{if(d._savedInterval&&d._savedInterval.start&&d._savedInterval.end&&!String(d.dur||'').trim()){d.start=d._savedInterval.start;d.end=d._savedInterval.end}else if(String(d.dur||'').trim()){const dm=parseDur(d.dur);const s=d.start||'09:00';d.start=s;if(dm>0&&dm<1440){const[sh,sm]=s.split(':').map(Number);const e=(sh*60+sm+dm)%1440;d.end=pad(Math.floor(e/60))+':'+pad(e%60)}else d.end=''}d.dur=''}
+  if(nxt==='manual'){if(!String(d.dur||'').trim()&&d.start&&d.end){const b=brkMin(d.brk),m=hmDiff(d.start,d.end)-(isNaN(b)?0:b);if(m>0)d.dur=fmtH(m/60)}d._savedInterval={start:d.start||'',end:d.end||'',brk:d.brk||''};d.start='';d.end='';d.brk=''}
+  else{if(d._savedInterval&&d._savedInterval.start&&d._savedInterval.end&&!String(d.dur||'').trim()){d.start=d._savedInterval.start;d.end=d._savedInterval.end;d.brk=d._savedInterval.brk||''}else if(String(d.dur||'').trim()){const dm=parseDur(d.dur);const s=d.start||'09:00';d.start=s;if(dm>0&&dm<1440){const[sh,sm]=s.split(':').map(Number);const e=(sh*60+sm+dm)%1440;d.end=pad(Math.floor(e/60))+':'+pad(e%60)}else d.end=''}d.dur=''}
   d.mode=nxt;drawModal()},
  'save-entry'(){const e=ui.draft,manual=e.mode==='manual';
-  let m=0,st='',en='';
+  let m=0,st='',en='',bk=0;
   if(manual){m=parseDur(e.dur);if(!(m>0)){toast('Informe quanto tempo, por exemplo 8h, 7h30 ou 45 min.');return}}
-  else{if(!e.start||!e.end||normHM(e.start)!==e.start||normHM(e.end)!==e.end){toast('Informe os horários de início e fim, ou troque para Duração manual.');return}st=e.start;en=e.end;m=hmDiff(st,en);if(!(m>0)){toast('O horário final precisa ser diferente do inicial.');return}}
+  else{if(!e.start||!e.end||normHM(e.start)!==e.start||normHM(e.end)!==e.end){toast('Informe os horários de início e fim, ou troque para Duração manual.');return}st=e.start;en=e.end;m=hmDiff(st,en);if(!(m>0)){toast('O horário final precisa ser diferente do inicial.');return}
+   bk=brkMin(e.brk);if(isNaN(bk)){toast('Escreva a pausa em minutos, por exemplo 45, ou como 1h30.');return}if(bk>=m){toast('A pausa ficou maior que o tempo entre os horários. Confira.');return}m-=bk}
   if(m>1440){toast('Mais de 24 horas num dia parece engano. Confira.');return}
   if(!e.date||e.date>today()){toast('Escolha um dia até hoje.');return}
   const h=ensureWorkHabit(),old=e._old?byId(D.work.entries,e._old):null;
   if(old){if(h)setHabitVal(old.date,h.id,Math.max(0,f2(hval(h,old.date)-(+old.min||0)/60)));
-   if(manual&&old.start&&old.end&&m===+old.min){st=old.start;en=old.end}Object.assign(old,{date:e.date,min:m,project:e.project||'',bill:!!e.bill,start:st,end:en});
+   if(manual&&old.start&&old.end&&m===+old.min){st=old.start;en=old.end;bk=+old.brk||0}Object.assign(old,{date:e.date,min:m,project:e.project||'',bill:!!e.bill,start:st,end:en});if(bk)old.brk=bk;else delete old.brk;
    if(h)setHabitVal(old.date,h.id,f2(hval(h,old.date)+m/60));touch('work');closeModal();toast(`Atualizado: ${fmtH(m/60)}${proj(old.project)?' em '+proj(old.project).name:''}.`);return}
-  const x={id:uid(),date:e.date,min:m,project:e.project||'',bill:!!e.bill,start:st,end:en};D.work.entries.push(x);
+  const x={id:uid(),date:e.date,min:m,project:e.project||'',bill:!!e.bill,start:st,end:en};if(bk)x.brk=bk;D.work.entries.push(x);
   setHabitVal(x.date,h.id,f2(hval(h,x.date)+m/60));if(e.fromTimer)D.work.timer=null;touch('work');closeModal();toast(`Lançado: ${fmtH(m/60)}${proj(x.project)?' em '+proj(x.project).name:''}.`)},
  async 'del-entry'(b){const x=byId(D.work.entries,b.dataset.id);if(!x)return;if(!await ask({title:'Apagar este lançamento?',body:`<p>${esc(fmtH((+x.min||0)/60))} saem das horas de ${esc(fmtDate(x.date))}.</p>`,ok:'Apagar lançamento',cancel:'Manter'}))return;
   const h=workH();if(h)setHabitVal(x.date,h.id,Math.max(0,f2(hval(h,x.date)-(+x.min||0)/60)));D.work.entries=D.work.entries.filter(y=>y!==x);touch('work');render()},

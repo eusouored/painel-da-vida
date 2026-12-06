@@ -6,6 +6,15 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.1] - 2026-12-06
+
+### Adicionado
+- Trabalho: o expediente pode ser pausado e retomado. O tempo em pausa não conta como trabalho e aparece no campo “Pausas” ao lançar as horas, que também pode ser preenchido à mão (por exemplo 45 ou 1h30).
+- Encerrar o expediente durante uma pausa usa como fim o horário em que a pausa começou.
+
+### Corrigido
+- A duração calculada na janela “Lançar horas” passa a se atualizar enquanto os horários são digitados.
+
 ## [1.3.0] - 2026-12-05
 
 ### Segurança
@@ -93,7 +102,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...v1.1.1
