@@ -54,7 +54,6 @@ const hmMin=m=>m>=60?hm(m/60):num(m)+' min';
 const addMonths=(m,n)=>{const d=new Date(+m.slice(0,4),+m.slice(5,7)-1+n,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)};
 const daysLeftTxt=n=>n<0?`venceu há ${n===-1?'1 dia':-n+' dias'}`:n===0?'vence hoje':n===1?'vence amanhã':`faltam ${n} dias`;
 const XI='<svg class="xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
-const SHUF='<svg class="xi" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 7.2a5.5 5.5 0 019.7-2.9M13.4 8.8a5.5 5.5 0 01-9.7 2.9M12.6 1.6v2.9H9.7M3.4 14.4v-2.9h2.9"/></svg>';
 const GRIP='<span class="grip" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
 const CHEV='<svg class="chev" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5"/></svg>';
 const NAV_ICON={'visao-geral':'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',semana:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',ajustes:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4'};
@@ -92,8 +91,8 @@ const CAT_RULES=[
 
 /* ---------- estado e salvamento ---------- */
 let D={};
-const ui={date:today(),year:+today().slice(0,4),wall:'',seg:null,selMood:null,openMood:null,promptShift:0,hojeStepDraft:'',hojeStepPillar:'geral',finEdit:'',jq:'',cs:null,lastRoute:'',finMonth:today().slice(0,7),mediaFilter:'todos',mediaSearch:'',mediaStatus:'todos',bookSearch:'',bookOwned:'todos',bookStatus:'todos',healthWeekOff:0,healthSelNight:null,healthGoalEdit:false,draft:null,imp:null,bk:null,busy:''};
-const store={mode:'loading',desktop:null,cfg:null,bad:new Set(),lastErr:null,retry:0,col:null,assets:null,downloads:null,dirty:new Set(),timer:null,busy:false,state:'idle'};
+const ui={date:today(),year:+today().slice(0,4),wall:'',seg:null,selMood:null,openMood:null,promptShift:0,hojeStepDraft:'',hojeStepPillar:'geral',cs:null,lastRoute:'',finMonth:today().slice(0,7),mediaFilter:'todos',mediaSearch:'',mediaStatus:'todos',bookSearch:'',bookStatus:'todos',healthWeekOff:0,healthSelNight:null,healthGoalEdit:false,draft:null,imp:null,bk:null,busy:''};
+const store={mode:'loading',desktop:null,cfg:null,bad:new Set(),lastErr:null,errPart:'',retry:0,col:null,assets:null,downloads:null,dirty:new Set(),timer:null,busy:false,state:'idle'};
 let lastDay=today();
 const READY=()=>['cloud','local','desktop'].includes(store.mode);
 const aurl=id=>store.desktop?'arquivo://local/'+encodeURIComponent(id):'/_blob/'+id;
@@ -144,12 +143,12 @@ function hydrate(raw){const d=defaults(),isDate=v=>/^\d{4}-\d\d-\d\d$/.test(Stri
  for(const x of d.edu.exams)fixNums(x,['score','max']);
  d.edu.reviews=d.edu.reviews.filter(r=>/^\d{4}-\d\d-\d\d$/.test(String(r.due||'')));
  for(const k of['bills','recv','invest'])d.fin[k]=fixIds(d.fin[k]);
- for(const k in d){if(/^tx-\d{4}$/.test(k)){d[k].items=fixIds(d[k].items);for(const x of d[k].items)if(!isDate(x.date))x.date=k.slice(3)+'-01-01'}if(/^log-\d{4}$/.test(k)){if(!d[k].days||typeof d[k].days!=='object')d[k].days={};for(const dd of Object.values(d[k].days)){if(!dd||typeof dd!=='object')continue;if(Array.isArray(dd.moods)){dd.moods=dd.moods.filter(e=>e&&+e.v>=1&&+e.v<=5).map(e=>{const nt=typeof e.note==='string'?e.note.trim().slice(0,240):'';return nt?{t:/^\d\d:\d\d$/.test(e.t||'')?e.t:'',v:Math.round(+e.v),note:nt}:{t:/^\d\d:\d\d$/.test(e.t||'')?e.t:'',v:Math.round(+e.v)}});if(dd.moods.length&&!(+dd.mood>=1))dd.mood=Math.round(dd.moods.reduce((a,e)=>a+e.v,0)/dd.moods.length);if(!dd.moods.length)delete dd.moods}for(const q of['en','st'])if(dd[q]!=null&&!(+dd[q]>=1&&+dd[q]<=5))delete dd[q];if(dd.tags&&!Array.isArray(dd.tags))delete dd.tags;if(dd.grat&&!Array.isArray(dd.grat))delete dd.grat;if(dd.th&&!Array.isArray(dd.th))delete dd.th}}}
+ for(const k in d){if(/^tx-\d{4}$/.test(k)){d[k].items=fixIds(d[k].items);for(const x of d[k].items)if(!isDate(x.date))x.date=k.slice(3)+'-01-01'}if(/^log-\d{4}$/.test(k)){if(!d[k].days||typeof d[k].days!=='object')d[k].days={};for(const dd of Object.values(d[k].days)){if(!dd||typeof dd!=='object')continue;if(Array.isArray(dd.moods)){dd.moods=dd.moods.filter(e=>e&&+e.v>=1&&+e.v<=5).map(e=>{const nt=typeof e.note==='string'?e.note.trim().slice(0,240):'';return nt?{t:/^\d\d:\d\d$/.test(e.t||'')?e.t:'',v:Math.round(+e.v),note:nt}:{t:/^\d\d:\d\d$/.test(e.t||'')?e.t:'',v:Math.round(+e.v)}});if(dd.moods.length&&!(+dd.mood>=1))dd.mood=Math.round(dd.moods.reduce((a,e)=>a+e.v,0)/dd.moods.length);if(!dd.moods.length)delete dd.moods}for(const q of['en','st'])if(dd[q]!=null&&!(+dd[q]>=1&&+dd[q]<=5))delete dd[q];for(const q of['sleepStart','sleepEnd','note'])if(dd[q]!=null&&typeof dd[q]!=='string')delete dd[q];if(dd.h!=null&&(typeof dd.h!=='object'||Array.isArray(dd.h)))dd.h={};if(dd.tags&&!Array.isArray(dd.tags))delete dd.tags;if(dd.grat&&!Array.isArray(dd.grat))delete dd.grat;if(dd.th&&!Array.isArray(dd.th))delete dd.th}}}
   for(const h of d.core.habits){if(h.type!=='num')h.type='check';if(!PER[h.per]||h.per==='unica')h.per=h.type==='num'?'dia':'semana';fixNums(h,['goal','base']);h.off=h.off===true;if(+h.base&&h.baseThrough===undefined)h.baseThrough=h.baseDate?addDays(h.baseDate,-1):''}
  for(const g of d.core.goals){fixNums(g,['target']);if(!PER[g.per])g.per='mes';if(g.deadline&&!isDate(g.deadline))g.deadline=''}
  for(const x of d.core.steps){x.text=String(x.text||'');if(x.due&&!isDate(x.due))x.due=''}
  for(const x of d.edu.exams){if(x.date&&!isDate(x.date))x.date='';if(x.repeat&&!REP.some(r=>r[0]===x.repeat))x.repeat=''}
- for(const b of d.lib.books){for(const f of['deadline','start','end','date'])if(b[f]&&!isDate(b[f]))b[f]='';fixNums(b,['pages','page','rating']);b.owned=b.owned===undefined?b.status!=='quero':!!b.owned}
+ for(const b of d.lib.books){for(const f of['deadline','start','end','date'])if(b[f]&&!isDate(b[f]))b[f]='';fixNums(b,['pages','page','rating'])}
  for(const m of d.lib.media){for(const f of['date','start'])if(m[f]&&!isDate(m[f]))m[f]='';fixNums(m,['season','episode','episodesTotal','rating']);if(m.kind==='filme'){delete m.season;delete m.episode;delete m.episodesTotal}else if(!(+m.episodesTotal>0))delete m.episodesTotal}
  for(const b of d.fin.bills)fixNums(b,['amount','day']);
  for(const r of d.fin.recv)fixNums(r,['amount']);
@@ -160,7 +159,8 @@ function hydrate(raw){const d=defaults(),isDate=v=>/^\d{4}-\d\d-\d\d$/.test(Stri
  d.fin.salaryGot=d.fin.salaryGot&&typeof d.fin.salaryGot==='object'?d.fin.salaryGot:{};
  // Vida financeira: o salário antigo vira a primeira renda; contas sem início passam a valer a partir do primeiro mês marcado.
  {const F=d.fin,obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
-  if(!Array.isArray(F.incomes)){F.incomes=[];if(+F.salary>0)F.incomes.push({id:'sal',name:'Salário',kind:'salario',amount:+F.salary,day:+F.salaryDay||5,freq:'mensal',who:'',got:{...F.salaryGot}})}
+  // Olha o documento gravado: defaults() já traz incomes:[] e esconderia os dados antigos.
+  if(!Array.isArray(raw&&raw.fin&&raw.fin.incomes)){F.incomes=[];if(+F.salary>0)F.incomes.push({id:'sal',name:'Salário',kind:'salario',amount:+F.salary,day:+F.salaryDay||5,freq:'mensal',who:'',got:{...F.salaryGot}})}
   for(const k of['incomes','cards','debts'])F[k]=fixIds(F[k]);
   for(const i of F.incomes){fixNums(i,['amount','day','month','parts']);i.got=obj(i.got)}
   for(const b of F.bills){fixNums(b,['month','parts']);b.paid=obj(b.paid);if(b.amt)b.amt=obj(b.amt);if(!b.since&&b.freq!=='anual'){const ks=Object.keys(b.paid).filter(k=>b.paid[k]).sort();b.since=ks[0]||today().slice(0,7)}if(b.day===0)b.day=''}
@@ -175,38 +175,61 @@ function hydrate(raw){const d=defaults(),isDate=v=>/^\d{4}-\d\d-\d\d$/.test(Stri
 function touch(key){if(/^tx-/.test(key))_txv++;store.dirty.add(key);clearTimeout(store.timer);store.timer=setTimeout(flush,700);setSave('saving')}
 async function flush(){
  if(store.busy){clearTimeout(store.timer);store.timer=setTimeout(flush,400);return}
- store.busy=true;const keys=[...store.dirty].filter(k=>!store.bad.has(k));store.dirty.clear();let i=0;const conflicts=[];
- try{for(;i<keys.length;i++){const k=keys[i];if(!D[k])continue;const data=JSON.parse(JSON.stringify(D[k]));
+ store.busy=true;const keys=[...store.dirty].filter(k=>!store.bad.has(k));store.dirty.clear();const conflicts=[],failed=[];let err=null;
+ // Cada parte é gravada por conta própria: uma que falha volta para a fila sem segurar as outras.
+ for(const k of keys){if(!D[k])continue;
+  try{const data=JSON.parse(JSON.stringify(D[k]));
    if(store.mode==='cloud')await store.col.doc(k).set(data);
    else if(store.mode==='desktop'){const r=await store.desktop.writeDoc(k,data);if(r&&r.conflict)conflicts.push(k);else if(r&&r.error==='chave')continue;else if(!r||!r.ok)throw{code:(r&&r.error)||'gravar'}}
    else{localStorage.setItem('pv:'+k,JSON.stringify(data));localStorage.setItem('pv:keys',JSON.stringify(Object.keys(D)))}}
-  store.retry=0;store.lastErr=null;setSave(store.dirty.size?'saving':'saved')}
- catch(e){keys.slice(i).forEach(k=>store.dirty.add(k));store.lastErr=e;setSave('error',e);
+  catch(e){failed.push(k);store.dirty.add(k);err=err||e}}
+ if(!err){store.retry=0;store.lastErr=null;store.errPart='';setSave(store.dirty.size?'saving':'saved')}
+ else{store.lastErr=err;store.errPart=failed.map(DOC_NAME).join(', ');setSave('error',err);
   store.retry=Math.min(60000,(store.retry||2500)*2);clearTimeout(store.timer);store.timer=setTimeout(flush,store.retry)}
  store.busy=false;
  if(conflicts.length)await reloadDocs(conflicts,true);
  if(store.dirty.size&&store.state!=='error'){clearTimeout(store.timer);store.timer=setTimeout(flush,400)}}
 const flushNow=()=>{if(store.dirty.size&&!store.busy){clearTimeout(store.timer);flush()}};
-window.__pvFlush=async()=>{clearTimeout(store.timer);for(let i=0;i<60&&store.busy;i++)await new Promise(r=>setTimeout(r,50));if(store.dirty.size)await flush()};
+// Ao fechar o app: grava até não sobrar nada (ou perto de 14 s, antes do limite de 15 s do processo principal).
+window.__pvFlush=async()=>{const end=Date.now()+14000,wait=ms=>new Promise(r=>setTimeout(r,ms));
+ while((store.busy||store.dirty.size)&&Date.now()<end){clearTimeout(store.timer);if(store.busy){await wait(50);continue}
+  await flush();clearTimeout(store.timer);if(store.state==='error'&&store.dirty.size)await wait(500)}
+ if(store.dirty.size&&!store.busy){clearTimeout(store.timer);store.timer=setTimeout(flush,store.retry||400)}
+ return{ok:store.dirty.size===0&&store.state!=='error'}};
 const DOC_NAME=k=>k==='core'?'metas, hábitos, passos e ajustes':k==='lib'?'livros, filmes e séries':k==='edu'?'estudos (cursos, matérias e registros)':k==='work'?'horas e semanas do trabalho':k==='fin'?'finanças':/^log-/.test(k)?'check-ins de '+k.slice(4):/^tx-/.test(k)?'extratos de '+k.slice(3):k;
-async function reloadDocs(keys,conflict){const raw={...D};let n=0;
- for(const k of keys){if(!conflict&&store.dirty.has(k))continue;
-  try{let doc=null;
-   if(store.mode==='desktop'){const r=await store.desktop.readDoc(k);if(r&&r.bad){store.bad.add(k);continue}if(!r||!r.doc)continue;doc=r.doc}
-   else if(store.mode==='cloud'){const sn=await store.col.doc(k).get();if(!sn.exists)continue;doc=JSON.parse(JSON.stringify(sn.data()))}
-   else continue;
-   if(!conflict&&store.dirty.has(k))continue;
-   if(!conflict&&JSON.stringify(doc)===JSON.stringify(D[k]))continue;
-   raw[k]=doc;store.bad.delete(k);store.dirty.delete(k);n++}catch(e){}}
- if(!n)return;hydrate(raw);if(modalFn)drawModal();render();
- toast(conflict?'Isto foi alterado em outro computador ao mesmo tempo. Abri a versão mais nova; confira e refaça a última alteração.':'Atualizei com as mudanças feitas em outro computador.')}
+// Partes que mudaram fora daqui. conflict: a gravação desta janela foi recusada porque o arquivo mudou antes.
+async function reloadDocs(keys,conflict){
+ if(store.busy){setTimeout(()=>reloadDocs(keys,conflict),500);return}
+ store.busy=true;const docs={},clash=new Set();
+ try{for(const k of keys){if(!conflict&&store.dirty.has(k))continue;
+   try{const before=JSON.stringify(D[k]);let doc=null;
+    if(store.mode==='desktop'){const r=await store.desktop.readDoc(k);if(r&&r.bad){store.bad.add(k);continue}if(!r||!r.doc)continue;doc=r.doc}
+    else if(store.mode==='cloud'){const sn=await store.col.doc(k).get();if(!sn.exists)continue;doc=JSON.parse(JSON.stringify(sn.data()))}
+    else continue;
+    // Igual ao que esta janela tinha antes da leitura: nada novo veio de fora (só a data do arquivo mudou); uma edição feita agora segue para a gravação.
+    if(!conflict&&JSON.stringify(doc)===before)continue;
+    // Alterada aqui durante a leitura: o processo principal já conhece o arquivo novo e a próxima gravação o apagaria. Vira conflito.
+    const c=conflict||store.dirty.has(k);
+    docs[k]=doc;if(c)clash.add(k)}catch(e){}}
+  if(Object.keys(docs).length)await adoptRemote(docs,clash)}
+ finally{store.busy=false}}
+// Abre a versão de fora. Nas partes em conflito, a versão desta janela vai antes para a pasta copias (no app para computador).
+async function adoptRemote(docs,clash){const P=store.desktop,can=!!(store.mode==='desktop'&&P&&P.saveConflictCopy),mine={},late={};let miss=0;
+ const keep=async L=>{for(const k in L){let r=null;try{r=await P.saveConflictCopy(k,JSON.parse(L[k]))}catch(e){}if(!(r&&r.ok))miss++}};
+ for(const k of clash)if(D[k])mine[k]=JSON.stringify(D[k]);
+ if(can)await keep(mine);
+ // Uma parte editada aqui enquanto as outras eram lidas ou copiadas também está em conflito: a versão daqui vai para copias logo abaixo.
+ const raw={...D};for(const k in docs){if(store.dirty.has(k))clash.add(k);if(clash.has(k)&&D[k]){const s=JSON.stringify(D[k]);if(s!==mine[k])late[k]=s}raw[k]=docs[k];store.bad.delete(k);store.dirty.delete(k)}
+ hydrate(raw);if(modalFn)drawModal();render();
+ if(can&&Object.keys(late).length)await keep(late);
+ toast(!clash.size?'Atualizei com as mudanças feitas em outro computador.':can&&!miss?'Isto foi alterado em outro computador ao mesmo tempo. Abri a versão mais nova e guardei a sua como cópia na pasta “copias”.':'Isto foi alterado em outro computador ao mesmo tempo. Abri a versão mais nova; confira e refaça a última alteração.')}
 let cloudAt=0;
 async function cloudRefresh(){if(store.mode!=='cloud'||Date.now()-cloudAt<20000)return;cloudAt=Date.now();
  try{const snap=await store.col.get();const raw={...D};let n=0;
   snap.docs.forEach(x=>{if(store.dirty.has(x.id))return;const v=JSON.parse(JSON.stringify(x.data()));if(JSON.stringify(v)!==JSON.stringify(D[x.id])){raw[x.id]=v;n++}});
   if(n){hydrate(raw);if(modalFn)drawModal();render();toast('Atualizei com as mudanças feitas em outro aparelho.')}}catch(e){}}
 function setSave(st,e){store.state=st;const el=$('#save-state');if(!el)return;el.classList.toggle('err',st==='error');el.classList.toggle('saving',st==='saving');
- if(st==='error'){const c=e&&(e.code||e.name),msg=c==='pasta-ausente'?'A pasta de dados não está disponível.':(c==='quota_exceeded'||c==='QuotaExceededError'||c===22)?'O espaço de dados está cheio.':'Não foi possível salvar.';
+ if(st==='error'){const c=e&&(e.code||e.name),msg=c==='pasta-ausente'?'A pasta de dados não está disponível.':(c==='quota_exceeded'||c==='QuotaExceededError'||c===22)?'O espaço de dados está cheio.':'Não foi possível salvar'+(store.errPart?': '+store.errPart:'')+'.';
   el.innerHTML=`${msg} Suas alterações continuam aqui e serão salvas sozinhas. <button class="btn sm" data-act="retry-save" type="button">Tentar agora</button>`;return}
  if(store.bad.size&&st!=='saving'){el.textContent='Algumas partes não estão sendo salvas';el.classList.add('err');el.title=el.textContent;return}
  el.textContent=st==='saving'?'Salvando…':store.mode==='desktop'?'Tudo salvo na sua pasta':store.mode==='cloud'?'Tudo salvo na sua conta':store.mode==='local'?'Salvo só neste navegador':'Carregando…';el.title=el.textContent}
@@ -258,7 +281,6 @@ const sleepOdd=d=>!!(d&&d.sleepStart&&d.sleepEnd&&sleepH(d)==null);
 function streak(h,end){const t=end||today(),B=+h.base?(h.baseThrough||''):'';let d=hval(h,t)?t:addDays(t,-1),n=0;
  while(n<5000){if(B&&d<=B){n+=+h.base;break}if(!hval(h,d))break;n++;d=addDays(d,-1)}
  return n}
-function habitWeekTotals(h,weeks=8){const out=[];let ws=weekStart(today());for(let i=0;i<weeks;i++){const s=addDays(ws,-7*(weeks-1-i));out.push({s,v:sum(Array.from({length:7},(_,j)=>hval(h,addDays(s,j))))})}return out}
 function periodRange(per,ref=today()){const d=parseISO(ref),y=d.getFullYear(),m=d.getMonth();
  if(per==='dia')return[ref,ref];
  if(per==='semana'){const s=weekStart(ref);return[s,addDays(s,6)]}
@@ -266,7 +288,6 @@ function periodRange(per,ref=today()){const d=parseISO(ref),y=d.getFullYear(),m=
  if(per==='quinzena'){const s=weekStart(ref),k=Math.floor(daysBetween('2024-01-01',s)/7),a=k%2?addDays(s,-7):s;return[a,addDays(a,13)]}
  const span={mes:1,bimestre:2,trimestre:3,semestre:6,ano:12}[per]||1,sm=Math.floor(m/span)*span;
  return[iso(new Date(y,sm,1)),iso(new Date(y,sm+span,0))]}
-const metricValueAll=(m,a,b)=>metricValue(m,a,b);
 function metricValue(metric,a,b){const inR=x=>x&&x>=a&&x<=b;
  if(metric==='mood:days'||metric==='note:days'||metric==='mood:good'){let s=0;const end=b<today()?b:today();for(let d=a;d<=end;d=addDays(d,1)){const y=dayGet(d);if(!y)continue;if(metric==='note:days'?hasWriting(y):metric==='mood:good'?+y.mood>=4:+y.mood>0)s++}return s}
  if(metric==='books')return D.lib.books.filter(x=>x.status==='lido'&&inR(x.end)).length;
@@ -283,11 +304,11 @@ function metricValue(metric,a,b){const inR=x=>x&&x>=a&&x<=b;
  return 0}
 // Um só critério de ritmo para metas e hábitos: com alvo pequeno (até 3) só avisa no fim do período; nos outros, a partir da metade.
 const paceRisk=(val,t,el)=>{if(!(t>0)||val>=t)return false;const p=clamp(val/t,0,1);return t<=3?(el>=.75&&p<el*.8):(el>=.5&&p<el*.6)};
-function goalState(g){const t=+g.target||0;let val,a,b,elapsed;const metricValue=(m,x,y)=>m==='tasks'?D.core.steps.filter(s=>s.pillar===g.pillar&&s.done&&s.doneAt&&s.doneAt>=x&&s.doneAt<=y).length:metricValueAll(m,x,y);
+function goalState(g){const t=+g.target||0;let val,a,b,elapsed;const goalMetric=(m,x,y)=>m==='tasks'?D.core.steps.filter(s=>s.pillar===g.pillar&&s.done&&s.doneAt&&s.doneAt>=x&&s.doneAt<=y).length:metricValue(m,x,y);
  if(g.per==='unica'){a=g.created||today();b=g.deadline||'';
-  val=g.metric==='manual'?(+(g.vals||{}).u||0):metricValue(g.metric,a,b||today());
+  val=g.metric==='manual'?(+(g.vals||{}).u||0):goalMetric(g.metric,a,b||today());
   elapsed=b?clamp(daysBetween(a,today())/Math.max(1,daysBetween(a,b)),0,1):0}
- else{[a,b]=periodRange(g.per);val=g.metric==='manual'?(+(g.vals||{})[a]||0):metricValue(g.metric,a,b);
+ else{[a,b]=periodRange(g.per);val=g.metric==='manual'?(+(g.vals||{})[a]||0):goalMetric(g.metric,a,b);
   // Meta criada no meio do período: o ritmo conta a partir do dia em que ela foi criada.
   const a2=g.created&&g.created>a?g.created:a;elapsed=(daysBetween(a2,today())+1)/(daysBetween(a2,b)+1)}
  let prog=val;if(g.metric==='books'&&val<t){const cb=currentBook();if(cb&&+cb.pages)prog+=clamp((+cb.page||0)/+cb.pages,0,.99)}
@@ -325,7 +346,6 @@ const stars=v=>{const n=clamp(Math.round(+v)||0,0,5);return `<span class="stars"
 /* ---------- finanças ---------- */
 const allTx=()=>Object.keys(D).filter(k=>k.startsWith('tx-')).flatMap(k=>D[k].items||[]);
 const dimOf=m=>new Date(+m.slice(0,4),+m.slice(5,7),0).getDate();
-const billDue=(bl,m)=>Math.min(+bl.day||0,dimOf(m));
 /* ---------- Vida financeira: modelo e cálculos ---------- */
 // Rendas fixas, contas (mensais ou anuais), faturas de cartão e parcelas de dívidas entram no mesmo mês.
 // O saldo em conta acompanha o que você marca: receber soma, pagar e guardar tiram. Assim o "Livre" não muda só por marcar.
@@ -351,7 +371,6 @@ const isPJ=x=>x.acc==='pj';
 function invMonthOf(c,date){const d=+date.slice(8),cl=+c.closeDay||Math.max(1,(+c.dueDay||10)-7),due=+c.dueDay||10,m0=date.slice(0,7),closeM=d<=cl?m0:addMonths(m0,1);return due>cl?closeM:addMonths(closeM,1)}
 let _txc=null,_txv=0;const txCache=()=>{if(_txc&&_txc.v===_txv)return _txc;const all=allTx(),by={};for(const x of all){const k=txMonth(x);(by[k]=by[k]||[]).push(x)}return _txc={v:_txv,all,by}};
 const txOfMonth=m=>txCache().by[m]||[];
-function cardTxs(c,m){return txOfMonth(m).filter(x=>x.card===c.id)}
 // Parcelas já assumidas que caem em meses futuros (a partir das compras parceladas da fatura mais recente).
 const _cp={v:-1,m:new Map()};
 function cardProjection(c){if(_cp.v!==_txv){_cp.v=_txv;_cp.m.clear()}const hit=_cp.m.get(c.id);if(hit)return hit;
@@ -378,15 +397,19 @@ function monthBills(m){const F=D.fin,out=[];
  return out.sort((a,b)=>(dueN(a.day,m)||99)-(dueN(b.day,m)||99))}
 function monthIncomes(m){return D.fin.incomes.filter(i=>activeIn(i,m)).map(i=>({o:i,amount:amtIn(i,m),day:+i.day||0,got:!!(i.got||{})[m]})).sort((a,b)=>(dueN(a.day,m)||99)-(dueN(b.day,m)||99))}
 const recvOf=m=>D.fin.recv.filter(r=>r.date?r.date.slice(0,7)===m||(m===curM()&&!r.got&&r.date.slice(0,7)<m):m===curM()&&!r.got);
-// Gastos do mês por categoria. Compras no cartão contam no mês da fatura; o pagamento da fatura no banco só conta se a fatura não foi importada.
+// Gastos do mês por categoria. Compras no cartão contam no mês da fatura. O pagamento da fatura no extrato do banco
+// reduz o saldo, mas não é gasto de novo: vinculado a um cartão e fatura com compras lançadas, fica de fora; vinculado a uma
+// fatura sem compras lançadas, conta como "Fatura do cartão (sem detalhes)"; sem vínculo, só conta se nenhum cartão tem compras no mês.
+const cardHasDetail=(card,inv)=>(txOfMonth(inv)||[]).some(t=>t.card===card);
+const linkedPay=x=>!x.card&&x.payCard&&/^\d{4}-\d{2}$/.test(x.payInv||'')&&byId(D.fin.cards,x.payCard)?x:null;
 function spendOf(m,acc='pf'){const L=txOfMonth(m).filter(x=>acc==='pj'?isPJ(x):!isPJ(x)),cardsWithTx=new Set(L.filter(x=>x.card).map(x=>x.card)),cats={};let inc=0,saved=0,fat=0;
  for(const x of L){if(x.amount>0){if(x.cat!=='Pagamento de fatura'&&x.cat!=='Transferências'&&!x.card)inc+=x.amount;continue}
   const v=-x.amount;if(x.cat==='Investimentos'){saved+=v;continue}if(x.cat==='Transferências'||x.cat==='Renda')continue;
-  if(x.cat==='Pagamento de fatura'){if(cardsWithTx.size)continue;fat+=v;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+v;continue}
+  if(x.cat==='Pagamento de fatura'){const lk=linkedPay(x);if(lk?cardHasDetail(lk.payCard,lk.payInv):cardsWithTx.size)continue;fat+=v;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+v;continue}
   cats[x.cat]=(cats[x.cat]||0)+v}
  // Contas marcadas como pagas à mão também são gasto, a não ser que o mesmo valor já esteja no extrato.
  if(acc==='pf')for(const b of monthBills(m)){if(!b.paid||(b.o.paid||{})[m]!==true||!b.amount)continue;
-  if(b.src==='card'){if(cardsWithTx.has(b.id)||fat>0)continue;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+b.amount;continue}
+  if(b.src==='card'){if(cardsWithTx.has(b.id)||fat>0||allTx().some(x=>{const lk=linkedPay(x);return lk&&lk.payCard===b.id&&lk.payInv===m}))continue;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+b.amount;continue}
   if(L.some(x=>x.amount<0&&x.cat===b.cat&&Math.abs(-x.amount-b.amount)<=Math.max(1,b.amount*.01)))continue;cats[b.cat]=(cats[b.cat]||0)+b.amount}
  for(const c in cats)cats[c]=f2(cats[c]);
  const spent=sum(Object.values(cats));return{cats,spent:f2(spent),inc:f2(inc),saved:f2(saved),n:L.length}}
@@ -414,7 +437,7 @@ const moneyVal=v=>{if(v===''||v==null)return'';if(typeof v==='number')return v;c
 const moneyTxt=v=>v===''||v==null||!isFinite(+v)?'':(+v).toLocaleString('pt-BR',{minimumFractionDigits:(+v)%1?2:0,maximumFractionDigits:2});
 const dmoney=(k,ph)=>`<input id="d-${k}" class="in" type="text" inputmode="decimal" autocomplete="off" value="${esc(typeof ui.draft[k]==='number'?moneyTxt(ui.draft[k]):ui.draft[k]??'')}" placeholder="${esc(ph||'0,00')}" data-draft="${k}">`;
 const guessCat=(desc,amount)=>{for(const[re,c]of CAT_RULES)if(re.test(desc))return c==='Renda'&&amount<0?'Transferências':c;return amount>0?'Renda':'Outros'};
-function parseNum(s){s=String(s??'').replace(/[R$\s"\u00a0]|BRL/gi,'');if(!s)return NaN;let sign=1;
+function parseNum(s){s=String(s??'').replace(/[R$\s"\u00a0]|BRL/gi,'').replace(/\u2212/g,'-');if(!s)return NaN;let sign=1;
  if(/^\(.*\)$/.test(s)){sign=-1;s=s.slice(1,-1)}
  if(/[Dd]$/.test(s)){sign=-sign;s=s.slice(0,-1)}else if(/[Cc]$/.test(s))s=s.slice(0,-1);
  if(/-$/.test(s)){sign=-sign;s=s.slice(0,-1)}
@@ -441,7 +464,9 @@ function splitCSV(line,dl){const out=[];let cur='',q=false;for(let i=0;i<line.le
 function parseStatement(text){
  if(/<STMTTRN>/i.test(text)){const tag=(b,t)=>{const m=b.match(new RegExp('<'+t+'>([^<\\r\\n]*)','i'));return m?m[1].trim():''};
   const rows=text.split(/<STMTTRN>/i).slice(1).map(b=>({date:parseDate(tag(b,'DTPOSTED').slice(0,8)),desc:tag(b,'MEMO')||tag(b,'NAME')||'Lançamento',amount:parseNum(tag(b,'TRNAMT')),fitid:tag(b,'FITID').slice(0,64)})).filter(r=>r.date&&!isNaN(r.amount)&&r.amount!==0);
-  rows.mdy=false;return rows}
+  // Conta de origem (banco/agência/conta do OFX): o identificador da transação só é único dentro dela.
+  const head=text.split(/<STMTTRN>/i)[0],bank=tag(head,'BANKID'),acct=tag(head,'ACCTID');
+  rows.acct=acct?((bank?bank+'/':'')+acct).slice(0,64):'';rows.mdy=false;return rows}
  const lines=text.split(/\r?\n/).filter(l=>l.trim());if(!lines.length)return[];
  const sample=lines.slice(0,8).join('\n'),cnt=c=>(sample.split(c).length-1),dl=cnt(';')>=cnt(',')&&cnt(';')>0?';':cnt('\t')>cnt(',')?'\t':',';
  const rows=lines.map(l=>splitCSV(l,dl));
@@ -542,19 +567,6 @@ function colChart({vals,labels,tips,goal,goalLabel,h=160,fmt=num,aria='',int=fal
   s+=`<rect x="${f1(L+i*step)}" y="${T}" width="${f1(step)}" height="${ph}" fill="transparent" data-tip="${esc(tips?tips[i]:labels[i]+': '+(v==null?'sem registro':fmt(v)))}"/>`});
  if(goal)s+=`<line x1="${L}" x2="${W-R}" y1="${y(goal)}" y2="${y(goal)}" class="goal-line"/>${goalLabel===''?'':goalTag(goalLabel||'meta',y(goal),vals,mx,{L,W,R,T,ph,step})}`;
  return chartOut(`<svg class="chart${wide?' wide':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}" tabindex="0"${tn?` style="${tn}"`:''}>`,s,aria)}
-function lineChart({vals,labels,tips,min=1,max=5,ticks=[1,3,5],tickFmt=String,h=160,aria='',tn=''}){
- const n=vals.length,W=560,H=h,L=Math.max(58,12+Math.max(...ticks.map(t=>String(tickFmt(t)).length))*9),R=12,T=14,B=22,pw=W-L-R,ph=H-T-B,x=i=>f1(L+(n>1?i*pw/(n-1):pw/2)),y=v=>f1(T+ph-((v-min)/(max-min))*ph);let s='';
- ticks.forEach((tk,i)=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(tk)}" y2="${y(tk)}" class="${i?'grid':'axis'}"/><text x="${L-6}" y="${y(tk)+4}" text-anchor="end" class="tick">${esc(tickFmt(tk))}</text>`});
- const segs=[];let cur=[];vals.forEach((v,i)=>{if(v==null){if(cur.length)segs.push(cur);cur=[]}else cur.push(i)});if(cur.length)segs.push(cur);
- let last=-1;for(const sg of segs){last=sg[sg.length-1];
-  if(sg.length===1){s+=`<circle class="pt" cx="${x(sg[0])}" cy="${y(vals[sg[0]])}" r="4"/>`;continue}
-  const d=sg.map((i,k)=>(k?'L':'M')+x(i)+','+y(vals[i])).join('');
-  s+=`<path class="area" d="${d}L${x(sg[sg.length-1])},${T+ph}L${x(sg[0])},${T+ph}Z"/><path class="ln" d="${d}"/>`}
- if(last>-1)s+=`<circle class="pt" cx="${x(last)}" cy="${y(vals[last])}" r="5"/>`;
- const every=Math.ceil(n/8),step=n>1?pw/(n-1):pw;
- vals.forEach((v,i)=>{if(i%every===(n-1)%every)s+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===n-1?'end':'middle'}" class="tick">${esc(labels[i])}</text>`;
-  s+=`<rect x="${f1(x(i)-step/2)}" y="${T}" width="${f1(step)}" height="${ph}" fill="transparent" data-tip="${esc(tips[i])}"/>`});
- return chartOut(`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}" tabindex="0"${tn?` style="${tn}"`:''}>`,s,aria)}
 function groupChart({a,b,labels,h=170,aria='',la='entradas',lb='saídas',fv=brl}){
  const n=labels.length,W=560,H=h,L=52,R=8,T=14,B=22,pw=W-L-R,ph=H-T-B,mx=niceMax(Math.max(...a,...b,0)),step=pw/n,bw=Math.min(22,(step-14)/2),y=v=>f1(T+ph-(v/mx)*ph);let s='';
  const kf=v=>v>=1000?num(v/1000)+' mil':num(v);
@@ -567,12 +579,10 @@ function groupChart({a,b,labels,h=170,aria='',la='entradas',lb='saídas',fv=brl}
 /* ---------- peças de interface ---------- */
 const card=(t,body,o={})=>`<section class="card ${o.cls||''}"><header class="card-h"><h2>${t}</h2>${o.side||''}</header>${o.note?`<p class="card-note">${o.note}</p>`:''}${body}</section>`;
 const pill=(st,txt,wrap)=>`<span class="pill ${st}${wrap?' wrap':''}">${ST_ICON[st]||''}<span>${esc(txt)}</span></span>`;
-const tile=(l,v,s,o={})=>`<${o.href?`a href="${o.href}"`:'div'} class="tile ${o.cls||''}"><span class="t-l">${esc(l)}</span><span class="t-v">${v}</span><span class="t-s">${s||''}</span>${o.meter!=null?`<div class="meter"><i style="width:${Math.round(o.meter*100)}%"></i></div>`:''}</${o.href?'a':'div'}>`;
 const fld=(label,html)=>`<label class="fld"><span class="lbl">${esc(label)}</span>${html}</label>`;
 function inp(ent,it,field,o={}){return `<input id="${ent}-${it.id}-${field}" class="in ${o.cls||''}" type="${o.type||'text'}" value="${esc(it[field]??'')}" placeholder="${esc(o.ph||'')}" ${o.type==='number'?`step="${o.step||'any'}" min="0" max="1000000000000" inputmode="decimal"`:''} ${o.label?`aria-label="${esc(o.label)}"`:''} data-ent="${ent}" data-id="${it.id}" data-field="${field}" ${o.live?`data-live="${o.live}"`:''}>`}
 function sel(ent,it,field,opts,live,label){return `<select id="${ent}-${it.id}-${field}" class="in" data-ent="${ent}" data-id="${it.id}" data-field="${field}" ${live?`data-live="${live}"`:''}${label?` aria-label="${esc(label)}"`:''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${it[field]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`}
 const area=(ent,it,field,rows,ph)=>`<textarea id="${ent}-${it.id}-${field}" class="in" rows="${rows}" placeholder="${esc(ph||'')}" data-ent="${ent}" data-id="${it.id}" data-field="${field}">${esc(it[field]||'')}</textarea>`;
-const pin=(path,val,o={})=>`<input id="p-${path.replace(/\./g,'-')}" class="in ${o.cls||''}" type="${o.type||'text'}" value="${esc(val??'')}" ${o.type==='number'?`step="${o.step||'any'}" ${o.neg?'':'min="0"'} max="1000000000000" inputmode="decimal"`:''} data-path="${path}" ${o.live?'data-live="1"':''}>`;
 const tog=(on,label,attrs)=>`<button type="button" class="tog ${on?'on':''}" aria-pressed="${!!on}" ${attrs}>${on?CHECK:''}${esc(label)}</button>`;
 
 const STEP={min:15,'pág':1,h:1,'R$':10};
@@ -591,11 +601,6 @@ function habitSub(h,dt){const out=[];
  if(h.type==='check'){if(+h.goal&&h.per!=='dia'){const[a,b]=periodRange(h.per,dt);out.push(`${num(metricValue('habit:'+h.id,a,b))} de ${num(h.goal)} ${h.per==='semana'?'na semana':'no mês'}`)}const st=streak(h,dt);if(st>=2)out.push(`${st} dias seguidos`)}
  else{const t=habitTarget(h,dt);if(h.id==='paginas'&&t&&dt===today())out.push(`mínimo de hoje: ${t} pág`);else if(t)out.push(`meta: ${num(t)} ${h.unit||''}`);else if(+h.goal)out.push(`meta: ${num(h.goal)} ${h.unit||''} ${PER[h.per].l}`)}
  return out.join(', ')}
-function habitLine(h,dt,d){const v=hval(h,dt),on=habitDone(h,dt),sub=habitSub(h,dt),t=habitTarget(h,dt),nm=esc(h.name);
- if(h.type==='check')return `<button type="button" class="hl" data-act="toggle-habit" data-h="${h.id}" data-date="${dt}" aria-pressed="${on}"><span class="chk ${on?'on':''}">${on?CHECK:''}</span><span class="hl-t">${nm}${sub?`<small>${esc(sub)}</small>`:''}</span><span></span></button>`;
- const raw=d.h&&d.h[h.id]!=null?d.h[h.id]:'';
- return `<div class="hl"><button type="button" class="chk ${on?'on':''}" data-act="num-toggle" data-h="${h.id}" data-date="${dt}" aria-label="${on?'Zerar':'Marcar'}: ${nm}">${on?CHECK:''}</button><span class="hl-t">${nm}${sub?`<small>${esc(sub)}</small>`:''}${t?`${(()=>{const np=Math.round(clamp(v/t,0,1)*100),g=ui.barFrom&&ui.barFrom.h===h.id;return `<span class="bar${g?' grow':''}" style="--fs:${g&&np?(ui.barFrom.pct/np).toFixed(3):0}"><i style="width:${np}%"></i></span>`})()}`:''}</span>
-  <span class="step"><button type="button" data-act="num-step" data-h="${h.id}" data-date="${dt}" data-d="-1" aria-label="Diminuir: ${nm}">−</button><label for="day-${h.id}"><input id="day-${h.id}" type="number" min="0" max="1000000" step="any" inputmode="decimal" value="${esc(raw)}" placeholder="0" aria-label="${nm}${h.unit?' em '+esc(h.unit):''}" data-day="${dt}" data-k="h.${h.id}"><em aria-hidden="true">${esc(h.unit||'')}</em></label><button type="button" data-act="num-step" data-h="${h.id}" data-date="${dt}" data-d="1" aria-label="Aumentar: ${nm}">+</button></span></div>`}
 const PROMPTS=['Qual foi o melhor momento do seu dia?','O que você aprendeu hoje?','Qual pequena vitória você teve hoje?','Pelo que você é grato hoje?','O que deixou o seu dia mais leve?','O que você quer lembrar deste dia?','O que faria diferente amanhã?','Quem fez diferença no seu dia?','Do que você se orgulha hoje?','O que te deu energia hoje?','O que te tirou do sério e como você lidou?','Qual foi a melhor conversa de hoje?'];
 const dayIdx=dt=>Math.floor(parseISO(dt)/864e5);
 const promptFor=dt=>PROMPTS[((dayIdx(dt)+ui.promptShift)%PROMPTS.length+PROMPTS.length)%PROMPTS.length];
@@ -608,26 +613,20 @@ const normHM=x=>{const s=String(x||'').trim();if(!s)return '';const m=s.match(/^
 const nowHM=()=>{const n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes())};
 const hasHabitRec=(h,dt)=>{const d=dayGet(dt);return!!(d&&d.h&&d.h[h.id]!==undefined&&d.h[h.id]!==null&&d.h[h.id]!=='')};
 function moodButtons(d,dt,label){const L=moodsOf(d),last=L[L.length-1];return `<div class="mood-grid5" role="group" aria-label="${label}">${[1,2,3,4,5].map(v=>`<button type="button" class="mood-btn m${v}${last&&last.v===v?' on':''}" data-act="mood" data-v="${v}" data-date="${dt}" aria-label="Registrar humor${dt===today()?' agora':''}: ${MOODS[v]}">${face(v)}<span>${MOODS[v]}</span></button>`).join('')}</div>`}
+// Dica do registro de humor selecionado (um clique na pílula) e a nota de um registro: usadas pela tela e pelos eventos.
+const moodHint=(e,i,dt)=>`<div class="mpill-hint"><span>${MOODS[e.v]}${e.t?' às '+esc(e.t):''} · dê 2 cliques para ${e.note?'abrir a nota':'escrever'}</span><button type="button" class="linkish sm" data-act="mood-open" data-i="${i}" data-date="${dt}">Abrir</button></div>`;
+function setMoodNote(dt,i,val){const d=dayMut(dt),L=moodsOf(d).map(x=>({...x}));if(!L[i])return;const nt=String(val??'').trim().slice(0,240);if(nt)L[i].note=nt;else delete L[i].note;setMoods(d,L)}
 function moodLog(d,dt){const L=moodsOf(d);if(!L.length)return `<p class="mlog-empty">${dt===today()?'Nenhum momento registrado hoje ainda.':'Nenhum momento registrado neste dia.'}</p>`;
  const openI=ui.openMood&&ui.openMood.dt===dt&&L[ui.openMood.i]?ui.openMood.i:-1;
  const selI=openI<0&&ui.selMood&&ui.selMood.dt===dt&&L[ui.selMood.i]?ui.selMood.i:-1;
  const pills=`<div class="mpills" role="list" aria-label="Registros de humor do dia">${L.map((e,i)=>{const act=openI===i||selI===i;return `<button type="button" class="mpill${act?' on':''}" data-act="mood-pill" data-i="${i}" data-date="${dt}" aria-expanded="${openI===i}" title="${e.note?'Dois cliques para abrir a nota':'Dois cliques para escrever uma nota'}">${face(e.v)}<span class="mpill-t">${esc(e.t||'sem hora')}</span>${e.note?`<span aria-hidden="true">·</span><span class="mpill-prev">${esc(e.note)}</span>`:''}</button>`}).join('')}</div>`;
- const hint=selI>-1?(()=>{const e=L[selI];return `<div class="mpill-hint"><span>${MOODS[e.v]}${e.t?' às '+esc(e.t):''} · dê 2 cliques para ${e.note?'abrir a nota':'escrever'}</span><button type="button" class="linkish sm" data-act="mood-open" data-i="${selI}" data-date="${dt}">Abrir</button></div>`})():'';
+ const hint=selI>-1?moodHint(L[selI],selI,dt):'';
  const editor=openI>-1?(()=>{const e=L[openI];return `<div class="mood-ed" data-mood-editor="${openI}" data-date="${dt}">
   <div class="mood-ed-top"><div class="mood-ed-id">${face(e.v)}<select class="mlog-v" data-moodv="${openI}" data-date="${dt}" aria-label="Alterar humor deste momento">${[1,2,3,4,5].map(v=>`<option value="${v}"${e.v===v?' selected':''}>${MOODS[v]}</option>`).join('')}</select><input type="text" inputmode="numeric" maxlength="5" placeholder="sem hora" class="mlog-t" value="${esc(e.t||'')}" data-moodt="${openI}" data-date="${dt}" aria-label="Horário do registro ${MOODS[e.v]}"></div>
    <div style="display:flex;align-items:center;gap:4px"><button type="button" class="btn-clean sm" data-act="mood-close">Fechar</button><button type="button" class="ib sm ghost" data-act="mood-close" title="Recolher" aria-label="Recolher nota">${XI}</button></div></div>
   <form class="mood-ed-form" data-form="mood-note" data-i="${openI}" data-date="${dt}"><input id="mood-note-open" type="text" maxlength="240" placeholder="Escreva o que aconteceu nesse momento..." class="in-clean sm" value="${esc(e.note||'')}" data-moodn="${openI}" data-date="${dt}" aria-label="Nota do humor${e.t?' das '+e.t:''}"><button type="submit" class="btn-clean sm">Guardar</button></form>
   <div class="mood-ed-foot"><span class="muted">Nota individual deste momento</span><button type="button" class="linkish crit-link" data-act="mood-del" data-i="${openI}" data-date="${dt}">Excluir este registro</button></div></div>`})():'';
  return `<div class="stack" style="gap:10px">${pills}<div data-mood-hint${hint?'':' hidden'}>${hint}</div>${editor}</div>`}
-// Linha do dia: horário no eixo x, humor no eixo y.
-function moodDay(L){const P=L.filter(e=>/^\d\d:\d\d$/.test(e.t||''));if(!P.length)return '';const W=560,H=120,l=70,r=12,T=10,B=24,x=t=>l+((+t.slice(0,2))*60+(+t.slice(3,5)))/1440*(W-l-r),y=v=>T+(5-v)/4*(H-T-B);
- const pts=P.map(e=>[x(e.t),y(e.v),e]);return `<svg class="chart mday" viewBox="0 0 ${W} ${H}" role="img" aria-label="Humor ao longo de hoje: ${esc(P.map(e=>e.t+' '+MOODS[e.v]).join(', '))}">
- ${[1,3,5].map(v=>`<line class="grid" x1="${l}" x2="${W-r}" y1="${y(v)}" y2="${y(v)}"/><text class="tick" x="${l-8}" y="${y(v)+4}" text-anchor="end">${MOODS[v]}</text>`).join('')}
- ${[0,6,12,18,24].map(h=>`<text class="tick" x="${f1(l+h/24*(W-l-r))}" y="${H-6}" text-anchor="${h===0?'start':h===24?'end':'middle'}">${h}h</text>`).join('')}
- ${pts.length>1?`<polyline class="mday-l" points="${pts.map(p=>f1(p[0])+','+f1(p[1])).join(' ')}"/>`:''}${pts.map(p=>`<circle class="mday-p" cx="${f1(p[0])}" cy="${f1(p[1])}" r="5"><title>${p[2].t}: ${MOODS[p[2].v]}</title></circle>`).join('')}</svg>`}
-// Média por período do dia nos últimos 30 dias (só registros com horário).
-function moodPeriods(days){const S={m:[],t:[],n:[]};days.forEach(x=>moodsOf(dayGet(x)).forEach(e=>{if(!/^\d\d:\d\d$/.test(e.t||''))return;const h=+e.t.slice(0,2);S[h>=5&&h<12?'m':h>=12&&h<18?'t':'n'].push(e.v)}));
- if(S.m.length+S.t.length+S.n.length<3)return '';return `<div class="mper">${[['m','Manhã'],['t','Tarde'],['n','Noite']].map(([k,l])=>{const a=S[k].length?avg(S[k]):null;return `<div class="mper-i"><span>${l}</span>${a?`<b class="m${Math.round(a)}"><span class="jface">${face(Math.round(a))}</span>${MOODS[Math.round(a)]}</b><small>média ${num(a)}, ${plu(S[k].length,'registro','registros')}</small>`:'<small>sem registros</small>'}</div>`}).join('')}</div>`}
 const face=v=>`<svg class="face" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="eye" cx="9" cy="10" r="1.1"/><circle class="eye" cx="15" cy="10" r="1.1"/><path d="${MOOD_FACE[v]||MOOD_FACE[3]}"/></svg>`;
 const HOURS=Array.from({length:24},(_,i)=>pad(i)),MINS=Array.from({length:60},(_,i)=>pad(i));
 // Sem horário salvo, a lista já abre perto do mais comum: 23h para dormir, 7h para acordar.
@@ -676,19 +675,9 @@ function stepsBlock(p,title='Próximos passos',ph='Qual é o próximo passo?'){c
  const row=s=>`<li class="stp ${s.done?'done':''}"><button type="button" class="chk ${s.done?'on':''}" data-act="toggle-step" data-id="${s.id}" aria-label="${s.done?'Reabrir':'Concluir'}: ${esc(s.text)}">${s.done?CHECK:''}</button><span class="stp-t">${esc(s.text)}</span>${s.due?`<span class="due ${!s.done&&s.due<t?'late':''}">${fmtDate(s.due)}</span>`:'<span></span>'}<button type="button" class="ib sm ghost" data-act="del-step" data-id="${s.id}" aria-label="Remover: ${esc(s.text)}">${XI}</button></li>`;
  return card(title,`${open.length||done.length?`<ul class="list" style="gap:10px">${open.map(row).join('')}${done.map(row).join('')}</ul>`:'<p class="empty">Nada na lista. Adicione o próximo passo abaixo.</p>'}
   <form class="addrow" data-form="step" data-p="${p}"><input class="in" name="text" id="step-new-${p}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc((ui.stepDraft||{})[p]||'')}" data-draftstep="${p}" required><input class="in" type="date" name="due" id="step-due-${p}" aria-label="Prazo (opcional)"><button class="btn sm" type="submit">Adicionar</button></form>`)}
-function habitRow(h){const wk=weekDays(),t=today(),tot=sum(wk.map(d=>hval(h,d))),st=streak(h),u=h.unit?' '+h.unit:'';
- const dots=wk.map((d,i)=>{const v=hval(h,d);return `<button type="button" class="dot ${v?'on':''} ${d===t?'today':''}" ${d>t?'disabled':''} data-act="${h.type==='check'?'toggle-habit':'goto-day'}" data-h="${h.id}" data-date="${d}" data-tip="${esc(wdName(d)+': '+(h.type==='check'?(v?'feito':'não feito'):num(v)+u))}" aria-label="${esc(wdName(d))}"><i></i><span>${'STQQSSD'[i]}</span></button>`}).join('');
- const w=habitWeekTotals(h);
- return `<div class="habit" style="${hTone(h)}"><div><button type="button" class="linkish tname" data-act="edit-habit" data-id="${h.id}"><i class="tdot" aria-hidden="true"></i>${esc(h.name)}</button>
-  <div class="dots">${dots}</div>
-  <div class="habit-meta"><span>Esta semana: <b>${num(tot)}${u}</b>${+h.goal&&h.per==='semana'?` de ${num(h.goal)}`:''}</span>${st>=2?pill('good',`${st} dias seguidos`):''}</div></div>
-  <div>${colChart({vals:w.map(x=>x.v),labels:w.map(x=>fmtDM(x.s)),tips:w.map(x=>`Semana de ${fmtDM(x.s)}: ${h.type==='check'?plu(x.v,'dia','dias'):num(x.v)+u}`),int:h.type==='check',goal:+h.goal&&h.per==='semana'?+h.goal:0,h:120,aria:h.name+' por semana'})}</div></div>`}
-function habitsBlock(p){const hs=activeHabits().filter(h=>h.pillar===p);
- return card('Hábitos',hs.length?`<div class="stack">${hs.map(habitRow).join('')}</div>`:'<p class="empty">Nenhum hábito neste pilar.</p>',{side:`<button type="button" class="btn sm" data-act="add-habit" data-p="${p}">Novo hábito</button>`,note:hs.length?'Totais por semana nas últimas 8 semanas. Clique no nome para editar.':''})}
 const AL_LV={crit:'Importante',warn:'Atenção',info:'Lembrete'};
 const alertList=(A,inPillar)=>`<div class="alerts">${A.map(a=>{const p=byId(PILLARS,a.p),ic=p?p.icon:NAV_ICON.ajustes,b=`<span class="al-ic">${svgI(ic)}</span><span class="al-b"><small>${inPillar?AL_LV[a.lv]:esc(a.p==='ajustes'?'Backup':pName(a.p))}</small><span>${esc(a.txt)}</span></span>`;return inPillar?`<div class="alert ${a.lv}">${b}</div>`:`<a class="alert ${a.lv}" href="#${a.p}">${b}${CHEV}</a>`}).join('')}</div>`;
 function pageHead(p,sub,side=''){const LV={crit:0,warn:1,info:2},A=alerts().filter(a=>a.p===p&&a.lv!=='info'&&!(a.k==='step'&&(p==='trabalho'||p==='estudos'))&&!(p==='financas'&&ui.finMonth!==today().slice(0,7))).sort((a,b)=>(LV[a.lv]??2)-(LV[b.lv]??2)),pl=byId(PILLARS,p);return `<header class="phead pillar-h"><span class="ph-ic">${svgI(pl?pl.icon:(NAV_ICON[p]||''))}</span><div class="ph-t"><h1>${esc(pName(p))}</h1>${sub?`<p class="sub">${sub}</p>`:''}</div>${side?`<div class="ph-side">${side}</div>`:''}</header>${A.length?`<div class="palerts">${alertList(A.length>3&&!(ui.alMore||{})[p]?A.slice(0,3):A,true)}${A.length>3?`<button type="button" class="linkish al-more" data-act="al-more" data-p="${p}" aria-expanded="${!!(ui.alMore||{})[p]}">${(ui.alMore||{})[p]?'Mostrar menos avisos':`Mostrar mais ${plu(A.length-3,'aviso','avisos')}`}</button>`:''}</div>`:''}`}
-const std=p=>`<div class="grid g2 zone">${goalsBlock(p)}${stepsBlock(p)}</div>${habitsBlock(p)}`;
 
 /* ---------- sugestões de metas a partir do texto da revisão ---------- */
 const NUMW={um:1,uma:1,dois:2,duas:2,tres:3,quatro:4,cinco:5,seis:6,sete:7,oito:8,nove:9,dez:10,doze:12,quinze:15,vinte:20,trinta:30,quarenta:40,cinquenta:50,sessenta:60,cem:100};
@@ -733,7 +722,7 @@ function applySug(i){const ws=weekStart(refDay()),R=D.core.reviews[ws]||{},x=sug
  if(x.kind==='habit'){const h=habit(x.id);if(!h)return;ui.draft={...h,...x.patch};openModal(habitModal,'narrow');return}
  if(x.kind==='newhabit'){ui.draft={id:uid(),unit:'',base:0,...x.h};openModal(habitModal,'narrow');return}
  if(x.kind==='step'){D.core.steps.push({id:uid(),pillar:x.pillar,text:x.text,due:'',done:false,created:today()});touch('core');render();toast(`Adicionado aos próximos passos de ${pName(x.pillar)}.`);return}
- if(x.kind==='invest'){D.fin.invest.push({id:uid(),name:x.inv.name,target:'',saved:0,monthly:x.inv.monthly});touch('fin');ui.finEdit='invest';location.hash='#financas';toast('Objetivo criado em Vida financeira. Defina quanto quer juntar.')}}
+ if(x.kind==='invest'){const o={id:uid(),name:x.inv.name,target:'',saved:0,monthly:x.inv.monthly};D.fin.invest.push(o);touch('fin');location.hash='#financas';finDraft('invest',o,false);toast('Objetivo criado em Vida financeira. Defina quanto quer juntar.')}}
 
 /* ---------- telas ---------- */
 const VIEWS={};
@@ -775,7 +764,7 @@ VIEWS['visao-geral']=()=>{const t=today(),dt=ui.date,isT=dt===t,d=dayGet(dt)||{h
  const title=capFirst(dayTitle(dt)),hero=isT?greetingTitle():title;
  const statusTxt=hs.length===0?'Nenhum hábito ativo exibido em Hoje.':left===0?(isT?'Todos os hábitos de hoje foram registrados.':'Todos os hábitos deste dia foram registrados.'):(left===1?'falta 1 hábito para fechar o dia.':`faltam ${left} hábitos para fechar o dia.`);
  const F=finCalc(t.slice(0,7)),cb=currentBook(),pl=readingPlan(cb);
- const prev=ui.ring&&ui.ring.dt===dt?ui.ring.p:pct,closed=hs.length>0&&done===hs.length,justClosed=closed&&prev<1;ui.ring={dt,p:pct};
+ const prev=ui.ring&&ui.ring.dt===dt?ui.ring.p:pct,closed=hs.length>0&&done===hs.length;ui.ring={dt,p:pct};
  const ringPill=`<div class="pv-ring-pill" role="status"><svg class="w-8 h-8" width="34" height="34" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="15" fill="none" stroke="var(--soft-2)" stroke-width="3.5"/><circle class="ring-v${prev!==pct?' moving':''}" style="--from:${f1(C*prev)}px" cx="19" cy="19" r="15" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-dasharray="${f1(C*pct)} ${C}" stroke-linecap="round" transform="rotate(-90 19 19)" ${pct>0?'':'opacity="0"'}/>${closed?'<path class="ring-ok" d="M13 19.5l4 4 8-9" fill="none" stroke="var(--acc)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>':''}</svg><div class="pv-rp-t"><b>${done} de ${hs.length} hábitos</b><span>${hs.length===0?'Sem hábitos ativos':closed?'Dia fechado':isT?'Progresso de hoje':'Progresso do dia'}</span></div></div>`;
  const readC=`<section class="pv-card">${cb?`<div class="pv-read-hero"><div class="pv-read-meta"><button type="button" class="item pv-read-thumb" data-act="open-book" data-id="${cb.id}" title="${esc(cb.title||'Livro')}" aria-label="Abrir ${esc(cb.title||'livro')}">${coverHTML(cb,{compact:true})}</button><div style="min-width:0;flex:1"><div style="font-size:0.75rem;color:var(--muted)">Leitura atual</div><div style="font-size:0.9375rem;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(cb.title||'Sem título')}</div><div style="font-size:0.75rem;color:var(--ink-2);margin-top:2px;font-variant-numeric:tabular-nums">${pl?`Pág. ${+cb.page||0} de ${cb.pages}${pl.perDay?` · Ritmo p/ prazo: <b>${pl.perDay} pág/dia</b>`:''}${pl.today>0&&isT?` · ${pl.today} lidas hoje`:''}`:'Informe o total de páginas na página Leituras.'}</div></div></div><a class="btn-clean sm" href="#leituras">Atualizar</a></div>${isT?readToday(pl):''}`
   :`<div class="pv-read-hero"><div><div style="font-size:0.75rem;color:var(--muted)">Leitura atual</div><div style="font-size:0.875rem;font-weight:500;color:var(--ink);margin-top:2px">Nenhum livro em andamento</div></div><a class="btn-clean sm" href="#leituras">Escolher livro</a></div>`}</section>`;
@@ -787,7 +776,7 @@ VIEWS['visao-geral']=()=>{const t=today(),dt=ui.date,isT=dt===t,d=dayGet(dt)||{h
    :`<p class="empty" style="font-size:0.8125rem">Nenhuma pendência urgente ou atrasada nos seus registros.</p>`}</section>`;
  return `<div class="pv-page"><header class="pv-head"><div class="pv-head-l"><div class="pv-head-row"><h1>${esc(hero)}</h1><div class="pv-nav-grp"><button type="button" data-act="day" data-d="-1" aria-label="Dia anterior">${CHL}</button><button type="button" data-act="day" data-d="1" ${isT?'disabled':''} aria-label="Próximo dia">${CHR}</button></div>${isT?'':'<button type="button" class="btn-clean sm" data-act="day" data-d="0">Voltar para hoje</button>'}</div><p class="pv-head-sub">${isT?`${esc(title)} · `:''}${esc(statusTxt)}</p></div>${ringPill}</header>
   <div class="pv-grid-12 ord-g"><div class="pv-col"><div class="ord-o" style="--o:1">${sleepCardHoje(dt,d)}</div><div class="ord-o" style="--o:3">${habitsCardHoje(dt,d,hs)}</div><div class="ord-o" style="--o:8">${weekCard(dt,hs)}</div><div class="ord-o" style="--o:4">${readC}</div></div><div class="pv-col"><div class="ord-o" style="--o:2">${moodCardHoje(dt,d)}</div><div class="ord-o" style="--o:7">${finC}</div><div class="ord-o" style="--o:5">${upcomingSteps()}</div><div class="ord-o" style="--o:6">${alC}</div></div></div></div>`};
-VIEWS.semana=()=>{const t=today(),y=ui.year,S=D.core.settings,rd=refDay(),ws=weekStart(rd),wk=weekDays(rd),R=D.core.reviews[ws]||{},AH=activeHabits();
+VIEWS.semana=()=>{const y=ui.year,S=D.core.settings,rd=refDay(),ws=weekStart(rd),wk=weekDays(rd),R=D.core.reviews[ws]||{},AH=activeHabits();
  const tr=habit('treino'),trCnt=tr&&!tr.off?wk.filter(d=>habitDone(tr,d)).length:null;
  const slRows=wk.map(d=>({dt:d,h:sleepH(dayGet(d))})),slRecs=slRows.filter(x=>x.h!=null),slAvg=slRecs.length?avg(slRecs.map(x=>x.h)):null;
  const pgH=habit('paginas'),pgDays=pgH&&!pgH.off?wk.filter(d=>hasHabitRec(pgH,d)):[],pgSum=pgDays.reduce((s,d)=>s+hval(pgH,d),0);
@@ -822,7 +811,6 @@ VIEWS.semana=()=>{const t=today(),y=ui.year,S=D.core.settings,rd=refDay(),ws=wee
 const strip=(h,n=28,act=false)=>{const t=today(),ds=lastDays(n),lbl=`${esc(h.name)}: ${ds.filter(d=>hval(h,d)).length} de ${n} dias`;
  if(!act)return `<div class="strip" style="--c:${n/2}" role="img" aria-label="${lbl}">${ds.map(d=>`<i class="${hval(h,d)?'on':''}${d===t?' t':''}" data-tip="${esc(wdName(d)+': '+(hval(h,d)?'feito':'não feito'))}"></i>`).join('')}</div>`;
  return `<div class="strip act" style="--c:${n/2}" role="group" aria-label="${lbl}">${ds.map((d,i)=>{const on=!!hval(h,d);return `<button type="button" class="${on?'on':''}${d===t?' t':''}" data-act="toggle-habit" data-h="${h.id}" data-date="${d}" aria-pressed="${on}" aria-label="${esc(wdName(d))}" ${i<n-7?'tabindex="-1"':''} data-tip="${esc(wdName(d)+': '+(on?'feito. Clique para desmarcar':'não feito. Clique para marcar'))}"></button>`}).join('')}</div>`};
-const addForm=(p,ph)=>`<form class="addrow" data-form="step" data-p="${p}"><input class="in" name="text" id="step-new-${p}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc((ui.stepDraft||{})[p]||'')}" data-draftstep="${p}" required><input class="in" type="date" name="due" id="step-due-${p}" aria-label="Prazo (opcional)"><button class="btn sm" type="submit">Adicionar</button></form>`;
 const ring=(pct,sz=56,sw=6)=>{const r=(sz-sw)/2,C=2*Math.PI*r;return `<svg class="pring" viewBox="0 0 ${sz} ${sz}" width="${sz}" height="${sz}" aria-hidden="true"><circle cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--raised)" stroke-width="${sw}"/>${pct>0?`<circle class="pring-v" cx="${sz/2}" cy="${sz/2}" r="${r}" fill="none" stroke="var(--tone,var(--acc))" stroke-width="${sw}" stroke-dasharray="${f1(C*clamp(pct,0,1))} ${f1(C)}" stroke-linecap="round" transform="rotate(-90 ${sz/2} ${sz/2})"/>`:''}</svg>`};
 const wkLetters=['S','T','Q','Q','S','S','D'];
 
@@ -973,10 +961,13 @@ setInterval(()=>{document.querySelectorAll('[data-timer]').forEach(el=>{const v=
 /* ---------- Trabalho: hoje, horas, prazos, quem você aguarda, projetos, números, metas e semana ---------- */
 const REP=[['','Não repete'],['diaria','Todo dia'],['uteis','Todo dia útil'],['semanal','Toda semana'],['quinzenal','A cada 2 semanas'],['mensal','Todo mês']];
 const repL=r=>(REP.find(x=>x[0]===r)||REP[0])[1];
-function nextDue(d,r){const b=d||today();if(r==='diaria')return addDays(b,1);
+// Mensal: mantém o dia original (day). Um dia 31 cai em 28/29 de fevereiro e volta ao 31 em março; o ajuste vale só para aquele mês.
+function nextDue(d,r,day){const b=d||today();if(r==='diaria')return addDays(b,1);
  if(r==='uteis'){let x=addDays(b,1);while(!isWorkday(x))x=addDays(x,1);return x}
  if(r==='semanal')return addDays(b,7);if(r==='quinzenal')return addDays(b,14);
- if(r==='mensal'){const p=parseISO(b),n=new Date(p.getFullYear(),p.getMonth()+1,1),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();return iso(new Date(n.getFullYear(),n.getMonth(),Math.min(p.getDate(),last)))}return''}
+ if(r==='mensal'){const p=parseISO(b),n=new Date(p.getFullYear(),p.getMonth()+1,1),last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate(),want=clamp(Math.round(+day)||p.getDate(),1,31);return iso(new Date(n.getFullYear(),n.getMonth(),Math.min(want,last)))}return''}
+// Dia original de uma tarefa ou prova que se repete todo mês (guardado só quando é mensal).
+const repDayOf=(x,date)=>Math.round(+x.repDay)||+String(date||'').slice(8,10)||0;
 const isWorkday=d=>{const w=parseISO(d).getDay();return w>0&&w<6};
 const wTasks=()=>D.core.steps.filter(s=>s.pillar==='trabalho');
 const proj=id=>id?byId(D.core.projects,id):null;
@@ -1310,9 +1301,6 @@ function readCal(h,min){const m=readMonthOf(),t=today(),Y=+m.slice(0,4),M=+m.sli
  return `<div class="rcal" style="${hTone(h)}"><div class="rc-side"><div class="hero-n sm"><b>${num(tot)}</b><span>${tot===1?'página':'páginas'} no mês</span></div><div class="hero-n sm"><b>${read.length}</b><span>${read.length===1?'dia com leitura':'dias com leitura'}</span></div><div class="hero-n sm"><b>${mx?num(mx):'—'}</b><span>${mx?'melhor dia, '+fmtDate(best):'melhor dia'}</span></div>
   <div class="rc-leg" aria-hidden="true"><span>Menos</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>Mais</span></div>${min?`<p class="rc-key"><i></i>Cumpriu o mínimo de ${min} páginas</p>`:''}</div>
   <div class="rc-cal"><div class="rc-wk" aria-hidden="true">${['S','T','Q','Q','S','S','D'].map(x=>`<span>${x}</span>`).join('')}</div><div class="rc-grid">${cells}</div></div></div>`}
-function shelf(items,ent,sub){return `<div class="shelf">${items.map(x=>`<button type="button" class="item" data-act="open-${ent}" data-id="${x.id}">${coverHTML(x)}<span class="item-t">${esc(x.title||'Sem título')}</span>${ent==='book'?sub(x):`<span class="item-s item-a" title="${esc(sub?sub(x):'')}">${sub?sub(x):''}</span><span class="item-meta">${x.rating?stars(x.rating):''}</span>`}</button>`).join('')}</div>`}
-// Rodapé do livro: autor à esquerda, páginas discretas à direita.
-const bookFoot=(b,isLendo)=>{const P=+b.pages||0;return `<span class="item-s item-a" title="${esc(b.author||'')}">${esc(b.author||'')||'&nbsp;'}</span><span class="item-meta"><span class="pg">${P?(isLendo&&+b.page?`${num(+b.page)} de ${num(P)} pág.`:`${num(P)} pág.`):''}</span>${b.rating?stars(b.rating):''}</span>`};
 /* ---------- ordenação das listas ---------- */
 const SORTS={book:[['','Ordem de cadastro'],['title','Título (A a Z)'],['author','Autor (A a Z)'],['pages-','Mais páginas'],['pages','Menos páginas'],['rating-','Mais estrelas'],['end-','Terminados mais recentes']],
  media:[['','Ordem de cadastro'],['title','Título (A a Z)'],['rating-','Mais estrelas'],['date-','Vistos mais recentes'],['kind','Tipo']]};
@@ -1342,7 +1330,7 @@ VIEWS.leituras=()=>{const bs=D.lib.books,cb=currentBook(),pl=readingPlan(cb),y=S
   ${card(`Acervo e histórico <span class="soft">${bs.length}</span>`,bar+shelfGrid,{side:'<button type="button" class="btn-acc sm" data-act="add-book">+ Novo livro</button>',note:bs.length?'Clique em qualquer livro para editar situação, avaliação ou anotações.':''})}
   ${h&&!h.off?card('Páginas lidas por dia',readCal(h,pl&&pl.perDay?pl.perDay:0),{side:readNav(),cls:'rcal-card'}):''}</div>`};
 
-/* ---------- Filmes e séries: Alternativa A (pôsteres em Vendo agora + fila/vistos compactos) ---------- */
+/* ---------- Filmes e séries: Vendo agora, fila e vistos em grades de pôsteres ---------- */
 VIEWS['filmes-series']=()=>{const f=ui.mediaFilter,stF=ui.mediaStatus||'todos',q=normTxt(ui.mediaSearch||'').trim(),all=D.lib.media,y=String(ui.year),kL={filme:'Filme',serie:'Série',anime:'Anime'};
  const ms=all.filter(m=>(f==='todos'||m.kind===f)&&(!q||normTxt((m.title||'')+' '+(m.notes||'')).includes(q)));
  const watching=sortItems(ms.filter(m=>m.status==='vendo'),sortKey('media','media_vendo'));
@@ -1458,7 +1446,7 @@ const sig=el=>{const d={...el.dataset};delete d.tip;return JSON.stringify(d)};
  // Com o foco vindo do teclado, a dica acompanha o elemento quando a página rola; com o mouse, ela some.
  if(a&&a.matches&&a.matches(':focus-visible')){if(a.matches('svg.chart')&&a.dataset.ki!=null){requestAnimationFrame(()=>chartPick(a,+a.dataset.ki));return}const d=a.closest&&a.closest('[data-tip]');if(d){requestAnimationFrame(()=>showTipAt(d));return}}
  hideTip()},{capture:true,passive:true});
-const POP=new Set(['fin-pay','fin-inc','fin-recv','fin-aporte','toggle-habit','num-toggle','num-step','mood','toggle-step','toggle-map','toggle-flag','toggle-salary','toggle-invest','cfg-toggle','set-theme','media-filter','wall-metric','rate','goal-step','habit-onoff','ep-next','seg-pick']);
+const POP=new Set(['fin-pay','fin-inc','fin-recv','fin-aporte','toggle-habit','num-toggle','num-step','mood','toggle-step','cfg-toggle','set-theme','wall-metric','rate','goal-step','habit-onoff','ep-next','seg-pick']);
 // Botões redesenhados após o clique voltam do aperto com o mesmo impulso dos que não são redesenhados.
 function applyTap(){const T=ui.tap;if(!T)return;ui.tap=null;
  const same=[...document.querySelectorAll(`button[data-act="${T.act}"]`)].filter(el=>sig(el)===T.sig),el=same[T.i]||null;
@@ -1505,8 +1493,8 @@ async function confirmLower(oldDesc,progress){return ask({title:'Tem certeza de 
 const dfield=(k,o={})=>`<input id="d-${k}" class="in" type="${o.type||'text'}" value="${esc(ui.draft[k]??'')}" ${o.type==='number'?'step="any" min="0" inputmode="decimal"':''} placeholder="${esc(o.ph||'')}" data-draft="${k}">`;
 const dsel=(k,opts,live)=>`<select id="d-${k}" class="in" data-draft="${k}" ${live?'data-live="1"':''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${ui.draft[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
 function goalModal(){const g=ui.draft,isNew=!byId(D.core.goals,g.id);
- const P=g.pillar,metrics=[['manual','Eu atualizo o progresso'],...(P==='financas'?[['fin:saved','Dinheiro guardado (aportes e aplicações)'],['fin:spent','Total gasto'],...BILL_CATS.map(c=>['fin:cat:'+c,'Gasto em '+c])]:[]),['tasks',P==='trabalho'?'Tarefas concluídas em Trabalho':'Próximos passos concluídos neste pilar'],...(P==='mente'?[['mood:days','Dias com o humor registrado'],['note:days','Dias com algo escrito no diário'],['mood:good','Dias com humor Bem ou Ótimo']]:[]),...[['books','Livros concluídos','leituras'],['courses','Cursos concluídos','estudos'],['media','Filmes e séries vistos','filmes-series'],['sleep','Noites com o sono da meta','saude']].filter(x=>!ui.goalPillarFixed||x[2]===P||g.metric===x[0]).map(x=>[x[0],x[1]]),...D.core.habits.slice().sort((a,b)=>(a.pillar===P?0:1)-(b.pillar===P?0:1)).filter(h=>!ui.goalPillarFixed||h.pillar===P||g.metric==='habit:'+h.id||P==='mente'||P==='saude').map(h=>['habit:'+h.id,(h.pillar==='trabalho'&&h.id!=='trabalho-h'?'Número: ':P==='mente'&&h.pillar==='mente'?'Cuidado: ':'Hábito: ')+h.name])];
- const PH={trabalho:'Ex.: enviar 10 propostas por semana',estudos:'Ex.: estudar 20 horas por semana',leituras:'Ex.: ler um livro por mês',financas:'Ex.: guardar R$ 500 por mês',saude:'Ex.: treinar 4 vezes por semana',mente:'Ex.: meditar 5 vezes por semana','filmes-series':'Ex.: ver 2 filmes por mês'};
+ const P=g.pillar,metrics=[['manual','Eu atualizo o progresso'],...(P==='financas'?[['fin:saved','Dinheiro guardado (aportes e aplicações)'],['fin:spent','Total gasto'],...BILL_CATS.map(c=>['fin:cat:'+c,'Gasto em '+c])]:[]),['tasks',P==='trabalho'?'Tarefas concluídas em Trabalho':'Próximos passos concluídos neste pilar'],...[['mood:days','Dias com o humor registrado'],['note:days','Dias com algo escrito no diário'],['mood:good','Dias com humor Bem ou Ótimo']].filter(x=>g.metric===x[0]),...[['books','Livros concluídos','leituras'],['courses','Cursos concluídos','estudos'],['media','Filmes e séries vistos','filmes-series'],['sleep','Noites com o sono da meta','saude']].filter(x=>!ui.goalPillarFixed||x[2]===P||g.metric===x[0]).map(x=>[x[0],x[1]]),...D.core.habits.slice().sort((a,b)=>(a.pillar===P?0:1)-(b.pillar===P?0:1)).filter(h=>!ui.goalPillarFixed||h.pillar===P||g.metric==='habit:'+h.id||P==='saude').map(h=>['habit:'+h.id,(h.pillar==='trabalho'&&h.id!=='trabalho-h'?'Número: ':'Hábito: ')+h.name])];
+ const PH={trabalho:'Ex.: enviar 10 propostas por semana',estudos:'Ex.: estudar 20 horas por semana',leituras:'Ex.: ler um livro por mês',financas:'Ex.: guardar R$ 500 por mês',saude:'Ex.: treinar 4 vezes por semana','filmes-series':'Ex.: ver 2 filmes por mês'};
  return `<h2>${isNew?'Nova meta':'Editar meta'}</h2><div class="stack">${fld('O que você quer alcançar',dfield('title',{ph:PH[P]||'Ex.: ler um livro por mês'}))}
   ${ui.goalPillarFixed?fld('Como medir',dsel('metric',metrics)):`<div class="row2">${fld('Pilar',dsel('pillar',pillars().map(p=>[p.id,p.name])))}${fld('Como medir',dsel('metric',metrics))}</div>`}
   <div class="${g.per==='unica'?'row2':'row3'}">${fld('Tipo',dsel('dir',[['min','Pelo menos'],['max','No máximo']]))}${fld('Quantidade',dfield('target',{type:'number'}))}${fld('Frequência',dsel('per',Object.entries(PER).map(([k,v])=>[k,v.l]),1))}${g.per==='unica'?fld('Prazo',dfield('deadline',{type:'date'})):''}</div>
@@ -1611,16 +1599,18 @@ function finModal(){const d=ui.draft,k=d._k,isNew=d._new,F=D.fin,T=FIN_T[k],h=`<
   ${d.kind==='reserva'?`<p class="formula" style="margin:0">${lc.v?`Seu custo de vida é de ${brl(lc.v)} por mês. ${+d.months?`${num(+d.months)} meses dão ${brl(+d.months*lc.v)}.`:''}`:'Cadastre as contas fixas ou importe o extrato para o painel calcular o seu custo de vida.'} O comum é de 3 a 6 meses, e de 6 a 12 para quem tem renda variável.</p>`:''}${finFoot(isNew,'Salvar objetivo')}</div>`}
  if(k==='tx'){const cards=F.cards.map(c=>['c:'+c.id,'Cartão '+(c.name||'sem nome')]);return h+`<div class="stack">${fld('Descrição',dfield('desc',{ph:'Ex.: mercado, farmácia, presente'}))}
   <div class="row3">${fld('Tipo',dsel('sign',[['-','Gasto'],['+','Entrada']]))}${fld('Valor (R$)',dmoney('amount'))}${fld('Data',dfield('date',{type:'date'}))}</div>
-  <div class="row3 wide-1">${fld('Categoria',dsel('cat',CATS.map(c=>[c,c])))}${fld('Pago com',dsel('pay',[['conta','Conta'],...cards],1))}${/^c:/.test(d.pay||'')&&isNew?fld('Parcelas',dfield('parts',{type:'number',ph:'1'})):'<span></span>'}</div>
+  <div class="row3 wide-1">${fld('Categoria',dsel('cat',CATS.map(c=>[c,c]),1))}${fld('Pago com',dsel('pay',[['conta','Conta'],...cards],1))}${/^c:/.test(d.pay||'')&&isNew?fld('Parcelas',dfield('parts',{type:'number',ph:'1'})):'<span></span>'}</div>
+  ${d.cat==='Pagamento de fatura'&&d.pay==='conta'&&F.cards.length?`<div class="row2">${fld('Paga a fatura do cartão',dsel('payCard',[['','Não vincular'],...F.cards.map(c=>[c.id,c.name||'Cartão sem nome'])],1))}${d.payCard?fld('Fatura que vence em',dfield('payInv',{type:'month'})):'<span></span>'}</div><p class="formula" style="margin:0">Vinculado, o pagamento tira o valor do saldo mas não conta como gasto de novo, porque as compras já estão na fatura.</p>`:''}
   ${F.bizOn?fld('Conta',dsel('acc',[['pf','Pessoal'],['pj','Empresa']])):''}${finFoot(isNew,'Salvar lançamento')}</div>`}
  return''}
-function limitsModal(){const L=ui.draft;return `<h2>Limites por categoria</h2><div class="stack"><p class="formula" style="margin:0">Quanto você quer gastar no máximo por mês em cada categoria. Deixe em branco o que não quer limitar.</p>
+function limitsModal(){return `<h2>Limites por categoria</h2><div class="stack"><p class="formula" style="margin:0">Quanto você quer gastar no máximo por mês em cada categoria. Deixe em branco o que não quer limitar.</p>
  <div class="lims">${BILL_CATS.map(c=>`<label class="fld"><span class="lbl">${esc(c)}</span>${dmoney('l_'+c,'sem limite')}</label>`).join('')}</div>
  <div class="m-foot"><span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="fin-save-limits">Salvar limites</button></div></div>`}
 function costModal(){const lc=lifeCost();return `<h2>Custo de vida</h2><div class="stack"><p class="formula" style="margin:0">É quanto você gasta num mês normal. Ele define o tamanho da reserva de emergência. ${lc.src==='manual'?'':`Pelo painel: ${brl(lc.v)}.`}</p>${fld('Meu custo de vida por mês (R$)',dmoney('cost','deixe em branco para o painel calcular'))}
  <div class="m-foot"><span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="fin-save-cost">Salvar</button></div></div>`}
-function importModal(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,rows=I.rows.filter(r=>!(card&&guessCat(r.desc,-r.amount)==='Pagamento de fatura')),ds=rows.map(r=>r.date).sort(),F=D.fin;
- const ins=sum(rows.filter(r=>r.amount*k>0).map(r=>r.amount*k)),outs=-sum(rows.filter(r=>r.amount*k<0).map(r=>r.amount*k)),M=card?null:importMatches(unseenStatementRows(rows),I.acc);
+function importModal(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,st=classifyImport(I),rows=I.rows.filter((r,i)=>st[i]!=='skip'),ds=rows.map(r=>r.date).sort(),F=D.fin;
+ const go=I.rows.filter((r,i)=>willImport(I,st,i)),dups=st.filter(x=>x==='dup').length,maybe=I.rows.map((r,i)=>({r,i})).filter(x=>st[x.i]==='maybe'),pays=importPayments(I,st),unlinked=card?0:go.filter(r=>r.amount<0&&guessCat(r.desc,r.amount)==='Pagamento de fatura').length-pays.length;
+ const ins=sum(go.filter(r=>r.amount*k>0).map(r=>r.amount*k)),outs=-sum(go.filter(r=>r.amount*k<0).map(r=>r.amount*k)),M=card?null:importMatches(go,I.acc),on=t=>(I.unchecked||[]).includes(t)?'':'checked';
  const cardSel=card?`<div class="row2">${fld('Cartão',`<select class="in" id="imp-card">${F.cards.map(c=>`<option value="${c.id}" ${I.card===c.id?'selected':''}>${esc(c.name||'Cartão')}</option>`).join('')}<option value="__new" ${I.card==='__new'?'selected':''}>Novo cartão…</option></select>`)}${I.card==='__new'?fld('Nome do novo cartão',`<input class="in" id="imp-cardname" value="${esc(I.cardName||'')}" placeholder="Ex.: Nubank">`):fld('Fatura que vence em',`<input class="in" type="month" id="imp-inv" value="${esc(I.inv||'')}">`)}</div>${I.card==='__new'?fld('Fatura que vence em',`<input class="in" type="month" id="imp-inv" value="${esc(I.inv||'')}">`):''}`:'';
  return `<h2>Importar extrato</h2><div class="stack"><p>Encontrei <strong>${plu(rows.length,'lançamento','lançamentos')}</strong> em “${esc(I.name)}”, de ${fmtDate(ds[0])} a ${fmtDate(ds[ds.length-1])}.</p>
   <div class="imp-q"><span id="imp-q1">Que arquivo é este</span><div class="chips" role="group" aria-labelledby="imp-q1">${[['extrato','Extrato da conta'],['fatura','Fatura de cartão']].map(([v,l])=>`<button type="button" class="chip ${I.kind===v?'on':''}" data-act="imp-kind" data-v="${v}" aria-pressed="${I.kind===v}">${l}</button>`).join('')}</div></div>
@@ -1628,13 +1618,40 @@ function importModal(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,rows=I.
   ${cardSel}
   <div class="stat-row"><div><b>${brl(ins)}</b><span>${card?'créditos e estornos':'entradas'}</span></div><div><b>${brl(outs)}</b><span>${card?'compras':'saídas'}</span></div>${card?`<div><b>${rows.filter(r=>parseInst(r.desc,true)).length}</b><span>compras parceladas</span></div>`:''}</div>
   ${card?'<p class="formula" style="margin:0">Nas faturas, os valores positivos são compras. A linha de pagamento da fatura anterior é ignorada, e o pagamento da fatura no extrato do banco não conta como gasto de novo.</p>':''}
+  ${dups?`<p class="formula" style="margin:0">${plu(dups,'lançamento já estava','lançamentos já estavam')} no painel com o mesmo identificador nesta conta e ${dups>1?'ficam':'fica'} de fora.</p>`:''}
+  ${maybe.length?`<div class="fin-note"><h3>Possíveis duplicados (${maybe.length})</h3><p class="formula" style="margin:0 0 8px">Já existe no painel um lançamento com a mesma data, descrição e valor. Pode ser o mesmo, ou duas compras iguais. Desmarque os que já estão lançados.</p>
+   <ul class="imp-m">${maybe.map(({r,i})=>`<li><label><input type="checkbox" data-imp-dup="${i}" ${(I.dupSkip||[]).includes(i)?'':'checked'}> Importar ${fmtDate(r.date)} · ${esc(r.desc)} · ${brl(Math.abs(r.amount))}</label></li>`).join('')}</ul>
+   <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn sm" data-act="imp-dup-all" data-v="on">Importar todos</button><button type="button" class="btn sm" data-act="imp-dup-all" data-v="off">Pular todos</button></div></div>`:''}
+  ${pays.length?`<div class="fin-note"><h3>Pagamentos de fatura</h3><p class="formula" style="margin:0 0 8px">Tiram o valor do saldo, mas não contam como gasto de novo: as compras já estão na fatura do cartão.</p><ul class="imp-m">${pays.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${on(x.token)}> ${brl(x.amount)} em ${fmtDate(x.date)} paga a fatura do ${esc(x.card.name||'cartão')} de ${mShort(x.inv)}</label></li>`).join('')}</ul></div>`:''}
+  ${unlinked>0?`<p class="formula" style="margin:0">${plu(unlinked,'pagamento de fatura ficou','pagamentos de fatura ficaram')} sem cartão identificado. Depois, abra o lançamento e escolha o cartão e a fatura.</p>`:''}
   ${M&&(M.bills.length||M.inc.length||M.recv.length)?`<div class="fin-note"><h3>Confira o que será marcado</h3><ul class="imp-m">${M.bills.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> Conta “${esc(x.name)}” de ${mShort(x.m)} como paga</label></li>`).join('')}${M.inc.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> “${esc(x.name)}” de ${mShort(x.m)} como recebido</label></li>`).join('')}${M.recv.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> “${esc(x.name)}” como recebido</label></li>`).join('')}</ul></div>`:''}
   ${!card&&(I.acc||'pf')==='pf'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imp-bal" ${I.bal?'checked':''}> ${ins-outs>=0?`Somar ${brl(ins-outs)} ao`:`Tirar ${brl(outs-ins)} do`} saldo em conta (só se o saldo que você digitou é de antes destes lançamentos)</label>`:''}
   ${I.mdy?'<p class="formula" style="margin:0">As datas deste arquivo estão no formato mês/dia e foram lidas assim.</p>':''}
-  <p class="formula" style="margin:0">Lançamentos que já existem no painel não são duplicados. Linhas de saldo são ignoradas.</p>
-  <div class="m-foot"><span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="do-import">Importar lançamentos</button></div></div>`}
-// Lançamentos do extrato que parecem contas, rendas ou valores a receber já cadastrados.
-function unseenStatementRows(rows){const have=new Map(),seen=new Map();for(const x of allTx()){const k=x.fitid||x.date+'|'+x.desc+'|'+x.amount;have.set(k,(have.get(k)||0)+1)}return rows.filter(r=>{const k=r.fitid||r.date+'|'+r.desc+'|'+r.amount,n=(seen.get(k)||0)+1;seen.set(k,n);return n>(have.get(k)||0)})}
+  <p class="formula" style="margin:0">Linhas de saldo são ignoradas.</p>
+  <div class="m-foot"><span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="do-import" ${go.length?'':'disabled'}>${go.length?`Importar ${plu(go.length,'lançamento','lançamentos')}`:'Nada novo para importar'}</button></div></div>`}
+// Duplicados na importação. Confirmado: mesmo identificador da transação (FITID) vindo da mesma conta de origem
+// (o cartão, ou a conta pessoal/da empresa e, quando o OFX informa, banco e número da conta) — esses ficam de fora sozinhos.
+// Possível: só data, descrição e valor iguais a um lançamento que já existe — aparece para revisão, porque duas compras podem ser iguais.
+const txScope=x=>x.card?'c:'+x.card:'a:'+(x.acc==='pj'?'pj':'pf');
+const simKey=(date,desc,amount)=>date+'|'+normTxt(desc).replace(/\s+/g,' ').trim()+'|'+f2(amount);
+function classifyImport(I){const card=I.kind==='fatura',k=card?-1:1,scope=card?'c:'+(I.card||''):'a:'+(I.acc==='pj'?'pj':'pf'),acct=I.acct||'',ids=new Set(),simAll=new Map(),simNoId=new Map();
+ for(const x of allTx()){if(txScope(x)!==scope)continue;if(x.fitid&&(!x.acct||!acct||x.acct===acct))ids.add(x.fitid);const sk=simKey(x.date,x.desc,x.amount);simAll.set(sk,(simAll.get(sk)||0)+1);if(!x.fitid)simNoId.set(sk,(simNoId.get(sk)||0)+1)}
+ const seenIds=new Set(),seen=new Map();
+ return I.rows.map(r=>{const amount=f2(r.amount*k);if(card&&guessCat(r.desc,amount)==='Pagamento de fatura')return'skip';
+  if(r.fitid){if(ids.has(r.fitid)||seenIds.has(r.fitid))return'dup';seenIds.add(r.fitid)}
+  // Uma linha com identificador só se parece com lançamentos antigos sem identificador; duas linhas com identificadores diferentes são transações diferentes.
+  const sk=simKey(r.date,r.desc,amount),pool=r.fitid?simNoId:simAll,ck=(r.fitid?'i|':'a|')+sk,j=(seen.get(ck)||0)+1;seen.set(ck,j);return j<=(pool.get(sk)||0)?'maybe':'new'})}
+const willImport=(I,st,i)=>st[i]==='new'||(st[i]==='maybe'&&!(I.dupSkip||[]).includes(i));
+const nameIn=(name,desc)=>{const stop=new Set(['conta','pagamento','recebimento','pago','paga','pix','boleto','transferencia','valor','cartao','fatura','credito','banco']),words=normTxt(name).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!stop.has(w)),text=new Set(normTxt(desc).split(/[^a-z0-9]+/));return words.some(w=>text.has(w))};
+// Qual cartão e qual fatura um pagamento do extrato quita: primeiro pelo valor da fatura, depois pelo nome do cartão na descrição;
+// com um cartão só, é dele. A fatura é a que vence mais perto da data do pagamento.
+function payLink(date,v,desc){const cards=D.fin.cards,m0=date.slice(0,7),months=[addMonths(m0,-1),m0,addMonths(m0,1)];
+ const opts=c=>months.map(m=>{const iv=invoiceTotal(c,m).v,due=+c.dueDay?m+'-'+String(dueN(c.dueDay,m)).padStart(2,'0'):'';return{card:c,inv:m,amt:iv>0&&Math.abs(iv-v)<=Math.max(1,iv*.01),gap:due?Math.abs(daysBetween(due,date)):(m===m0?0:99)}});
+ const best=L=>L.sort((a,b)=>a.gap-b.gap)[0],one=L=>new Set(L.map(x=>x.card.id)).size===1;
+ const byAmt=cards.flatMap(opts).filter(x=>x.amt);if(byAmt.length&&one(byAmt))return best(byAmt);
+ const named=cards.filter(c=>nameIn(c.name||'',desc));if(named.length===1)return best(opts(named[0]).filter(x=>x.gap<=31))||null;
+ if(cards.length===1)return best(opts(cards[0]).filter(x=>x.gap<=31))||null;return null}
+function importPayments(I,st){if(I.kind==='fatura')return[];const out=[];I.rows.forEach((r,i)=>{if(!willImport(I,st,i)||r.amount>=0||guessCat(r.desc,r.amount)!=='Pagamento de fatura')return;const lk=payLink(r.date,-r.amount,r.desc);if(lk)out.push({i,card:lk.card,inv:lk.inv,token:'pay:'+i,amount:-r.amount,date:r.date})});return out}
 function importMatches(rows,acc){if(acc==='pj')return{bills:[],inc:[],recv:[]};const out={bills:[],inc:[],recv:[]},entries=[],near=(a,b,p)=>Math.abs(Math.abs(a)-b)<=Math.max(.01,b*p);
  const stop=new Set(['conta','pagamento','recebimento','pago','paga','pix','boleto','transferencia','valor']);
  const named=(name,desc)=>{const words=normTxt(name).split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!stop.has(w)),text=new Set(normTxt(desc).split(/[^a-z0-9]+/));return words.some(w=>text.has(w))};
@@ -1720,8 +1737,11 @@ async function setCover(ent,id,file){const E=ENT[ent],it=E.find(id);if(!it)retur
 const coverTarget=()=>{const b=$('#modal-root [data-act="pick-cover"]');return b&&!ui.busy?{ent:b.dataset.ent,id:b.dataset.id}:null};
 const imgFile=list=>[...(list||[])].find(f=>/^image\/(png|jpeg|webp)$/.test(f.type));
 document.addEventListener('paste',e=>{const t=coverTarget();if(!t)return;const f=imgFile(e.clipboardData&&e.clipboardData.files);if(!f)return;e.preventDefault();setCover(t.ent,t.id,f)});
+// Tipo do arquivo pelo conteúdo (o processo principal confere os mesmos bytes ao salvar), não pela extensão do nome.
+async function sniffType(blob){const u=new Uint8Array(await blob.slice(0,12).arrayBuffer()),s=String.fromCharCode(...u);
+ return u[0]===0xFF&&u[1]===0xD8&&u[2]===0xFF?'image/jpeg':s.startsWith('\x89PNG')?'image/png':s.startsWith('RIFF')&&s.slice(8,12)==='WEBP'?'image/webp':s.startsWith('%PDF-')?'application/pdf':null}
 async function addCert(id,file){const c=byId(D.edu.courses,id);if(!c||!store.assets)return;
- const ext=(file.name.split('.').pop()||'').toLowerCase(),type={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp'}[ext];
+ const type=await sniffType(file);
  if(!type){toast('Envie o certificado em PDF, PNG ou JPG.');return}
  ui.busy='cert';drawModal();
  try{const r=await store.assets.upload(file,{type});c.cert={asset:r.id,name:file.name,type};touch('edu')}catch(e){toast(upErr(e))}
@@ -1731,11 +1751,11 @@ async function importStatement(file){if(/\.pdf$/i.test(file.name)){toast('Extrat
  let rows=[];try{rows=parseStatement(text)}catch(e){}
  if(rows.length>20000){toast('O arquivo tem lançamentos demais. Exporte um período menor.');return}
  if(!rows.length){toast('Não encontrei lançamentos nesse arquivo. Importe o extrato em CSV ou OFX.');return}
- const card=/fatura|cart[aã]o|card/i.test(file.name);ui.imp={rows,name:file.name,kind:card?'fatura':'extrato',acc:'pf',bal:false,mdy:!!rows.mdy};if(card){ui.imp.card=(D.fin.cards[0]||{}).id||'__new';impInv()}openModal(importModal,'narrow')}
+ const card=/fatura|cart[aã]o|card/i.test(file.name);ui.imp={rows,name:file.name,kind:card?'fatura':'extrato',acc:'pf',bal:false,mdy:!!rows.mdy,acct:rows.acct||'',dupSkip:[]};if(card){ui.imp.card=(D.fin.cards[0]||{}).id||'__new';impInv()}openModal(importModal,'narrow')}
 const f2=x=>Math.round(x*100)/100;
 function assetRefs(docs){const out=[],l=docs.lib||{},e=docs.edu||{};
  (l.books||[]).concat(l.media||[]).forEach(x=>{if(x.asset)out.push({o:x,k:'asset'})});(e.courses||[]).forEach(c=>{if(c.cert&&c.cert.asset)out.push({o:c.cert,k:'asset'})});return out}
-const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'},MIME={jpg:'image/jpeg',png:'image/png',webp:'image/webp',pdf:'application/pdf'};
+const EXT={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','application/pdf':'pdf'};
 const exportData=()=>({app:'painel-da-vida',version:1,exportedAt:new Date().toISOString(),docs:JSON.parse(JSON.stringify(D))});
 async function doBackup(){if(!store.downloads||typeof JSZip==='undefined'){toast('O download não está disponível nesta visualização. Use “Copiar dados como texto”.');return}
  ui.busy='backup';render();let miss=0;
@@ -1755,18 +1775,21 @@ async function readBackup(file){try{let data,zip=null,files=0;if(file.size>500e6
 async function doRestore(){const B=ui.bk;if(!B)return;
  const ok=await ask({title:'Restaurar este backup?',body:'<p>Todos os dados atuais do painel serão substituídos pelos do arquivo. Essa troca não pode ser desfeita.</p>',ok:'Restaurar backup',cancel:'Cancelar'});if(!ok)return;
  ui.busy='restore';drawModal();const docs=JSON.parse(JSON.stringify(B.data.docs));let lost=0;
+ // Sem a cópia de segurança dos dados atuais, a restauração não acontece.
+ if(store.mode==='desktop'&&store.desktop.snapshot){let snap=false;try{snap=await store.desktop.snapshot('antes da restauração')}catch(e){}
+  if(!snap){ui.busy='';drawModal();toast('Não consegui guardar uma cópia dos dados atuais, então o backup não foi restaurado. Confira se a pasta de dados está disponível e tente de novo.');return}}
  for(const r of assetRefs(docs)){const id=r.o[r.k];let has=false;try{const rs=await fetch(aurl(id));has=rs.ok}catch(e){}
   if(has)continue;const f=B.zip?B.zip.file(new RegExp('^arquivos/'+String(id).replace(/[^\w.-]/g,'')+'\\.'))[0]:null;
-  if(f&&store.assets){try{const ext=f.name.split('.').pop(),type=MIME[ext],b=await f.async('blob');if(!type)throw 0;const up=await store.assets.upload(new Blob([b],{type}),{type});r.o[r.k]=up.id;continue}catch(e){}}
+  if(f&&store.assets){try{const b=await f.async('blob'),type=await sniffType(b);if(!type)throw 0;const up=await store.assets.upload(new Blob([b],{type}),{type});r.o[r.k]=up.id;continue}catch(e){}}
   lost++;delete r.o[r.k]}
  (docs.edu&&docs.edu.courses||[]).forEach(c=>{if(c.cert&&!c.cert.asset)delete c.cert});
- if(store.mode==='desktop'&&store.desktop.snapshot){try{await store.desktop.snapshot('antes da restauração')}catch(e){}}
- const gone=Object.keys(D).filter(k=>!docs[k]);hydrate(docs);
+ const gone=Object.keys(D).filter(k=>!docs[k]),stuck=[];hydrate(docs);
  if(store.mode==='cloud')for(const k of gone){try{await store.col.doc(k).delete()}catch(e){}}
- else if(store.mode==='desktop')for(const k of gone){try{await store.desktop.deleteDoc(k)}catch(e){}}
+ // A cópia de antes da restauração já guardou tudo; sem outra cópia por parte.
+ else if(store.mode==='desktop')for(const k of gone){let r=null;try{r=await store.desktop.deleteDoc(k,{skipSnapshot:true})}catch(e){}if(!(r===true||r&&r.deleted))stuck.push(k)}
  else{try{gone.forEach(k=>localStorage.removeItem('pv:'+k))}catch(e){}}
  store.bad.clear();Object.keys(D).forEach(touch);ui.busy='';ui.bk=null;applyTheme();closeModal();
- toast(lost?`Backup restaurado. ${lost} ${lost===1?'arquivo não estava no backup':'arquivos não estavam no backup'}.`:'Backup restaurado.')}
+ toast((lost?`Backup restaurado. ${lost} ${lost===1?'arquivo não estava no backup':'arquivos não estavam no backup'}.`:'Backup restaurado.')+(stuck.length?` Não consegui apagar da pasta de dados: ${stuck.map(DOC_NAME).join(', ')}. ${stuck.length===1?'Essa parte pode voltar':'Essas partes podem voltar'} na próxima vez que o painel abrir.`:''))}
 
 /* ---------- entidades e eventos ---------- */
 const L=(get,key)=>({find:id=>byId(get(),id),list:get,key:()=>key});
@@ -1775,7 +1798,7 @@ const ENT={habit:L(()=>D.core.habits,'core'),goal:L(()=>D.core.goals,'core'),ste
  bill:L(()=>D.fin.bills,'fin'),recv:L(()=>D.fin.recv,'fin'),invest:L(()=>D.fin.invest,'fin'),
  tx:{find:id=>allTx().find(x=>x.id===id),key:x=>'tx-'+x.date.slice(0,4)}};
 const HOOK={
- book(b,f){if(f==='status'){if(b.status!=='quero')b.owned=true;if(b.status==='lendo'){if(!b.start)b.start=today();if(!b.deadline)b.deadline=autoDeadline();if(!byId(D.lib.books.filter(x=>x.status==='lendo'),D.lib.current))D.lib.current=b.id}
+ book(b,f){if(f==='status'){if(b.status==='lendo'){if(!b.start)b.start=today();if(!b.deadline)b.deadline=autoDeadline();if(!byId(D.lib.books.filter(x=>x.status==='lendo'),D.lib.current))D.lib.current=b.id}
    if(b.status==='lido'){if(!b.end)b.end=today();if(+b.pages)b.page=+b.pages}}
   if(f==='page'&&+b.pages&&+b.page>+b.pages)b.page=+b.pages},
  media(m,f){if(f==='status'&&m.status==='visto'&&!m.date)m.date=today();if(f==='kind'&&m.kind==='filme'){delete m.season;delete m.episode;delete m.episodesTotal}},
@@ -1802,7 +1825,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='p-rev-adj'){clearTimeout(sugT);sugT=setTimeout(()=>{const box=$('#rev-sug');if(box)box.innerHTML=sugHTML(t.value)},350)}
  if(t.dataset.bsearch!==undefined){ui.bookSearch=t.value;clearTimeout(searchT);const p=t.selectionStart;searchT=setTimeout(()=>{render();const el=$('#book-search');if(el&&el===document.activeElement)try{el.setSelectionRange(p,p)}catch{}},120);return}
  if(t.dataset.msearch!==undefined){ui.mediaSearch=t.value;clearTimeout(searchT);const p=t.selectionStart;searchT=setTimeout(()=>{render();const el=$('#media-search');if(el&&el===document.activeElement)try{el.setSelectionRange(p,p)}catch{}},120);return}
- if(t.dataset.moodn!==undefined){const d=dayMut(t.dataset.date),L=moodsOf(d).map(x=>({...x})),i=+t.dataset.moodn;if(L[i]){const nt=t.value.trim().slice(0,240);if(nt)L[i].note=nt;else delete L[i].note;setMoods(d,L)}return}
+ if(t.dataset.moodn!==undefined){setMoodNote(t.dataset.date,+t.dataset.moodn,t.value);return}
  if(t.dataset.draftHstep!==undefined){ui.hojeStepDraft=t.value;return}
  if(t.id==='cs-q'){ui.cs.q=t.value;return}
  if(t.dataset.ent==='media'&&t.dataset.field==='title')msugQueue(t);
@@ -1812,12 +1835,13 @@ document.addEventListener('input',e=>{const t=e.target;
  if(!isText(t))return;
  if(t.dataset.ent)applyField(t,false);else if(t.dataset.path)applyPath(t);else if(t.dataset.day)applyDay(t)});
 document.addEventListener('change',async e=>{const t=e.target;
+ if(t.dataset.impDup!==undefined&&ui.imp){const i=+t.dataset.impDup,off=new Set(ui.imp.dupSkip||[]);if(t.checked)off.delete(i);else off.add(i);ui.imp.dupSkip=[...off];drawModal();return}
  if(t.dataset.impMatch!==undefined&&ui.imp){const off=new Set(ui.imp.unchecked||[]);if(t.checked)off.delete(t.dataset.impMatch);else off.add(t.dataset.impMatch);ui.imp.unchecked=[...off];return}
  if(t.dataset.bsearch!==undefined){ui.bookSearch=t.value;render();return}
  if(t.dataset.msearch!==undefined){ui.mediaSearch=t.value;render();return}
  if(t.dataset.mkind!==undefined){ui.mediaFilter=t.value||'todos';render();return}
  if(t.id==='hoje-step-pillar'){ui.hojeStepPillar=t.value||'geral';return}
- if(t.dataset.moodn!==undefined){const d=dayMut(t.dataset.date),L=moodsOf(d).map(x=>({...x})),i=+t.dataset.moodn;if(L[i]){const nt=t.value.trim().slice(0,240);if(nt)L[i].note=nt;else delete L[i].note;setMoods(d,L)}return}
+ if(t.dataset.moodn!==undefined){setMoodNote(t.dataset.date,+t.dataset.moodn,t.value);return}
  if(t.dataset.moodv!==undefined){const d=dayMut(t.dataset.date),L=moodsOf(d).map(x=>({...x})),i=+t.dataset.moodv,ref=L[i];if(ref){ref.v=clamp(+t.value,1,5);setMoods(d,L);if(ui.openMood&&ui.openMood.dt===t.dataset.date)ui.openMood={dt:t.dataset.date,i:d.moods.indexOf(ref)};renderAfter(t)}return}
  if(t.dataset.moodt!==undefined){const d=dayMut(t.dataset.date),L=moodsOf(d).map(x=>({...x})),i=+t.dataset.moodt,ref=L[i];if(ref){const v=normHM(t.value);if(v===null){t.value=ref.t||'';toast('Esse horário não existe. Digite como 10:30 ou 1030, ou apague para deixar sem hora.');return}ref.t=v;setMoods(d,L);if(ui.openMood&&ui.openMood.dt===t.dataset.date)ui.openMood={dt:t.dataset.date,i:d.moods.indexOf(ref)};renderSoon()}return}
  if(t.dataset.cfg==='time'&&store.desktop){try{store.cfg=await store.desktop.setConfig({reminder:{...(store.cfg.reminder||{}),time:t.value||'21:00'}})}catch(err){}return}
@@ -1837,7 +1861,7 @@ document.addEventListener('change',async e=>{const t=e.target;
   if(t.dataset.path==='core.settings.sleepGoal'&&+r.o[r.k]<+r.old&&+r.old>0){const keep=await confirmLower(hm(+r.old)+' de sono por noite','Dormir bem sustenta todos os outros pilares.');if(keep){r.o[r.k]=r.old;touch('core')}}
   renderSoon()}});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
- if(f.dataset.form==='wtask'){const text=f.elements.text.value.trim();if(!text)return;const w=ui.wd||{},due=f.elements.due.value||'',time=f.elements.time.value||'',pj=f.elements.project?f.elements.project.value:'';
+ if(f.dataset.form==='wtask'){const text=f.elements.text.value.trim();if(!text)return;const due=f.elements.due.value||'',time=f.elements.time.value||'',pj=f.elements.project?f.elements.project.value:'';
   D.core.steps.push({id:uid(),pillar:'trabalho',text,due,time:/^\d\d:\d\d$/.test(time)?time:'',project:pj,who:'',wait:false,rep:'',notes:'',done:false,created:today()});touch('core');ui.wd={due,project:pj};render();const n=$('#wt-text');if(n)n.focus();toast(due?`Tarefa para ${due===today()?'hoje':due===addDays(today(),1)?'amanhã':fmtDate(due)}${time?' às '+time:''}.`:'Tarefa sem data adicionada.');return}
  if(f.dataset.form==='work-goal'){const hrs=+String(f.elements.h.value).replace(',','.'),per=f.elements.per.value==='semana'?'semana':'dia';if(!(hrs>0)||hrs>(per==='dia'?24:120)){toast(per==='dia'?'Informe de 0,5 a 24 horas por dia útil.':'Informe até 120 horas por semana.');return}
   (async()=>{const h=ensureWorkHabit(),old=+h.goal?(+h.goal/PER[h.per].d):0;if(old&&hrs/PER[per].d<old-1e-9&&await confirmLower(`${fmtH(+h.goal)} de trabalho ${h.per==='dia'?'por dia útil':PER[h.per].l}`,'')){ui.wGoalEdit=false;render();toast('Meta mantida.');return}
@@ -1846,8 +1870,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   (async()=>{const h=ensureStudyHabit(),g=Math.round(hrs*60),old=+h.goal?(+h.goal/PER[h.per].d):0;
    if(old&&g/PER[per].d<old-1e-9&&await confirmLower(`${hmMin(+h.goal)} de estudo ${PER[h.per].l}`,'')){ui.goalEdit=false;render();toast('Meta mantida. Você consegue.');return}
    h.goal=g;h.per=per;touch('core');ui.goalEdit=false;render();toast(`Meta de estudo: ${hmMin(g)} ${PER[per].l}.`)})();return}
- if(f.dataset.form==='mood-note'){const i=+f.dataset.i,dt=f.dataset.date,d=dayMut(dt),L=moodsOf(d).map(x=>({...x})),el=f.querySelector('[data-moodn]');
-  if(L[i]&&el){const nt=el.value.trim().slice(0,240);if(nt)L[i].note=nt;else delete L[i].note;setMoods(d,L)}ui.openMood=null;ui.selMood=null;render();return}
+ if(f.dataset.form==='mood-note'){const el=f.querySelector('[data-moodn]');if(el)setMoodNote(f.dataset.date,+f.dataset.i,el.value);ui.openMood=null;ui.selMood=null;render();return}
  if(f.dataset.form==='hoje-step'){const text=f.elements.text.value.trim();if(!text)return;const p=f.elements.pillar?f.elements.pillar.value:'geral';ui.hojeStepDraft='';ui.hojeStepPillar=p;
   D.core.steps.push({id:uid(),pillar:p||'geral',text,due:today(),done:false,created:today()});touch('core');render();const n=$('#hoje-step-in');if(n)n.focus();return}
  if(f.dataset.form==='health-sleep-goal'){const g=+String(f.elements.goal.value).replace(',','.'),m=+String(f.elements.min.value).replace(',','.');if(!(g>=4&&g<=12)||!(m>=3&&m<=10)||m>g){toast('Confira a meta e o mínimo de sono.');return}
@@ -1893,7 +1916,7 @@ function rollDay(){const t=today();if(t===lastDay)return false;const was=lastDay
  if(ui.date===was)ui.date=t;if(ui.finMonth===was.slice(0,7))ui.finMonth=t.slice(0,7);if(ui.year===+was.slice(0,4))ui.year=+t.slice(0,4);return true}
 const onWake=timer=>{if(rollDay()&&READY()){if(modalFn)drawModal();render()}if(!timer&&store.mode==='cloud')cloudRefresh()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushNow();else onWake()});
-window.addEventListener('pagehide',flushNow);window.addEventListener('focus',()=>onWake());setInterval(()=>onWake(true),60000);
+window.addEventListener('pagehide',flushNow);window.addEventListener('blur',flushNow);window.addEventListener('focus',()=>onWake());setInterval(()=>onWake(true),60000);
 // Arquivo solto na janela: extrato vai para Finanças, backup abre o leitor de backup; nada mais navega para fora do painel.
 window.addEventListener('dragover',e=>e.preventDefault());
 window.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(!f||!READY())return;
@@ -1930,7 +1953,7 @@ const ACT={
   const box=b.closest('.stack');if(!box)return;
   const editor=box.querySelector('.mood-ed');if(editor)editor.remove();
   box.querySelectorAll('.mpill').forEach(p=>{p.classList.toggle('on',!!ui.selMood&&+p.dataset.i===i);p.setAttribute('aria-expanded','false')});
-  const slot=box.querySelector('[data-mood-hint]'),entry=moodsOf(dayGet(dt))[i];if(slot){slot.hidden=!ui.selMood;slot.innerHTML=ui.selMood&&entry?'<div class="mpill-hint"><span>'+MOODS[entry.v]+(entry.t?' às '+esc(entry.t):'')+'</span><button type="button" class="linkish sm" data-act="mood-open" data-i="'+i+'" data-date="'+dt+'">Abrir nota</button></div>':''}},
+  const slot=box.querySelector('[data-mood-hint]'),entry=moodsOf(dayGet(dt))[i];if(slot){slot.hidden=!ui.selMood;slot.innerHTML=ui.selMood&&entry?moodHint(entry,i,dt):''}},
  'mood-open'(b){const dt=b.dataset.date,i=+b.dataset.i;ui.selMood=null;ui.openMood={dt,i};render();const n=$('#mood-note-open');if(n)n.focus({preventScroll:true})},
  'mood-close'(){const prev=ui.openMood;ui.openMood=null;ui.selMood=null;render();const pill=prev&&$('.mpill[data-date="'+prev.dt+'"][data-i="'+prev.i+'"]');if(pill)pill.focus({preventScroll:true})},
  'mood-del'(b){const dt=b.dataset.date,d=dayMut(dt),before=moodsOf(d).map(x=>({...x})),L=before.map(x=>({...x})),[x]=L.splice(+b.dataset.i,1);setMoods(d,L);ui.openMood=null;ui.selMood=null;render();
@@ -1956,14 +1979,13 @@ const ACT={
   if(!old||(+old.base||0)!==h.base){h.baseDate=today();h.baseThrough=hval(h,today())?today():addDays(today(),-1)}
   if(old)Object.assign(old,h);else D.core.habits.push(h);touch('core');closeModal()},
  async 'del-habit'(b){if(await ask({title:'Excluir este hábito?',body:'<p>Ele sai do check-in. Os registros antigos continuam guardados. Se quiser só tirar do check-in por um tempo, pause o hábito.</p>',ok:'Excluir hábito',cancel:'Manter'})){D.core.habits=D.core.habits.filter(h=>h.id!==b.dataset.id);touch('core');closeModal()}},
- 'add-book'(){const b={id:uid(),title:'',author:'',pages:'',page:0,status:'quero',owned:false,rating:0,notes:''};D.lib.books.push(b);touch('lib');ui.newItem={ent:'book',id:b.id};openModal(()=>bookModal(b.id))},
+ 'add-book'(){const b={id:uid(),title:'',author:'',pages:'',page:0,status:'quero',rating:0,notes:''};D.lib.books.push(b);touch('lib');ui.newItem={ent:'book',id:b.id};openModal(()=>bookModal(b.id))},
  'open-book'(b){openModal(()=>bookModal(b.dataset.id))},
  'book-status'(b){ui.bookStatus=b.dataset.v||'todos';render()},
  'book-clear'(){ui.bookStatus='todos';ui.bookSearch='';render()},
  'set-current'(b){D.lib.current=b.dataset.id;touch('lib');if(modalFn)drawModal();else render()},
  'add-media'(){const m={id:uid(),title:'',kind:ui.mediaFilter==='todos'?'filme':ui.mediaFilter,status:'quero',rating:0,notes:''};D.lib.media.push(m);touch('lib');ui.newItem={ent:'media',id:m.id};openModal(()=>mediaModal(m.id))},
  'open-media'(b){openModal(()=>mediaModal(b.dataset.id))},
- 'media-filter'(b){ui.mediaFilter=b.dataset.f;render()},
  'media-status'(b){ui.mediaStatus=b.dataset.v||'todos';render()},
  'media-clear'(){ui.mediaFilter='todos';ui.mediaStatus='todos';ui.mediaSearch='';render()},
  'media-start'(b){const m=byId(D.lib.media,b.dataset.id);if(!m)return;m.status='vendo';if(m.kind!=='filme'){if(!(+m.season>0))m.season=1;if(!(+m.episode>0))m.episode=1}else{delete m.season;delete m.episode;delete m.episodesTotal}touch('lib');render();toast(`“${m.title||'Título'}” entrou em Vendo agora.`)},
@@ -1980,19 +2002,10 @@ const ACT={
   if(big&&!await ask({title:`Excluir “${it.title||'sem título'}”?`,body:'<p>A nota, as anotações e as imagens anexadas são apagadas junto e não dá para recuperar.</p>',ok:{book:'Excluir livro',media:'Excluir título',course:'Excluir curso'}[ent]||'Excluir',cancel:'Manter'}))return;
   const a=it.asset||(it.cert&&it.cert.asset);if(a&&store.assets)store.assets.delete(a).catch(()=>{});
   const l=E.list(),i=l.indexOf(it);if(i>-1)l.splice(i,1);touch(E.key(it));if(big)closeModal();else render()},
- 'add-project'(){D.core.projects.push({id:uid(),name:'',status:'andamento',deadline:''});touch('core');render()},
- 'add-fin'(b){const k=b.dataset.list,o={id:uid(),name:'',amount:''};if(k==='bills'){o.day='';o.since=today()}if(k==='recv'){o.date='';o.got=false}if(k==='invest'){o.target='';o.saved=0;o.monthly=''}D.fin[k].push(o);touch('fin');render();const pre={bills:'bill',recv:'recv',invest:'invest'}[k],el=$('#'+pre+'-'+o.id+'-name');if(el)el.focus()},
- 'toggle-map'(b){const it=ENT[b.dataset.ent].find(b.dataset.id),m=b.dataset.map;it[m]=it[m]||{};it[m][ui.finMonth]=!it[m][ui.finMonth];touch('fin');render()},
- 'toggle-flag'(b){const it=ENT[b.dataset.ent].find(b.dataset.id);it[b.dataset.flag]=!it[b.dataset.flag];touch('fin');render()},
- 'toggle-salary'(){const F=D.fin;F.salaryGot[ui.finMonth]=!F.salaryGot[ui.finMonth];touch('fin');render()},
- 'toggle-invest'(b){const i=byId(D.fin.invest,b.dataset.id);if(!i)return;i.done=i.done||{};const m=ui.finMonth,prev=i.done[m];
-  if(prev){const v=typeof prev==='number'?prev:(+i.monthly||0);i.saved=Math.max(0,f2((+i.saved||0)-v));i.done[m]=false}else{const v=+i.monthly||0;i.saved=f2((+i.saved||0)+v);i.done[m]=v||true}touch('fin');render()},
  'tx-all'(){ui.txAll=true;render()},
  'all-alerts'(){ui.allAlerts=!ui.allAlerts;render()},
  'read-month'(b){const d=new Date(+readMonthOf().slice(0,4),+readMonthOf().slice(5,7)-1+(+b.dataset.d),1),m=d.getFullYear()+'-'+pad(d.getMonth()+1);ui.readMonth=m>today().slice(0,7)?today().slice(0,7):m;render()},
- 'fin-month'(b){ui.txAll=false;const d=new Date(+ui.finMonth.slice(0,4),+ui.finMonth.slice(5,7)-1+(+b.dataset.d),1);ui.finMonth=d.getFullYear()+'-'+pad(d.getMonth()+1);ui.year=d.getFullYear();render()},
  'import-statement'(){pickFile('.csv,.ofx,.txt,.pdf',importStatement)},
- 'do-import':doImport,
  backup:doBackup,
  'read-backup'(){pickFile('.zip,.json',readBackup)},
  'do-restore':doRestore,
@@ -2004,7 +2017,6 @@ const ACT={
   if(ui.seg)focusOpt();else{const el=$('#seg-'+k+'-'+part);if(el)el.focus({preventScroll:true})}},
  'clear-time'(b){const d=dayMut(b.dataset.date);delete d[b.dataset.k];ui.seg=null;render();const el=$('#seg-'+b.dataset.k+'-h');if(el)el.focus({preventScroll:true});toast('Horário apagado.')},
  prompt(){ui.promptShift++;render();const n=$('#day-note');if(n)n.focus({preventScroll:true})},
- 'shelf-all'(b){ui.shelfAll=Object.assign(ui.shelfAll||{},{[b.dataset.st]:true});render()},
  'habit-app'(b){ui.draft.name=b.dataset.v;drawModal();const n=$('#modal-root [data-act="habit-app"][data-v="'+b.dataset.v+'"]');if(n)n.focus()},
  'draft-off'(){ui.draft.off=!ui.draft.off;drawModal();const n=$('#modal-root [data-act="draft-off"]');if(n)n.focus()},
  'habit-onoff'(b){const h=habit(b.dataset.id);if(!h)return;h.off=!h.off;touch('core');render();toast(h.off?`“${h.name}” saiu do check-in. O histórico continua guardado.`:`“${h.name}” voltou para o check-in.`)},
@@ -2015,7 +2027,6 @@ const ACT={
  'health-week'(b){ui.healthWeekOff=clamp((ui.healthWeekOff||0)+(+b.dataset.d),-3,0);ui.healthSelNight=null;render()},
  'health-night'(b){const i=+b.dataset.idx;ui.healthSelNight=ui.healthSelNight===i?null:i;render()},
  'media-done'(b){const m=byId(D.lib.media,b.dataset.id);if(!m)return;m.status='visto';if(!m.date)m.date=today();touch('lib');render();toast(`“${m.title||'Título'}” foi para os vistos. Que tal dar uma nota?`)},
- 'fin-edit'(b){ui.finEdit=ui.finEdit===b.dataset.k?'':b.dataset.k;render()},
  'cover-search'(b){const it=ENT[b.dataset.ent].find(b.dataset.id);if(!it)return;ui.cs={ent:b.dataset.ent,id:b.dataset.id,q:it.title||'',kind:b.dataset.ent==='book'?'livro':(it.kind||'filme'),st:'',res:null,urls:[]};openModal(coverSearchModal);if(ui.cs.q)runCoverSearch()},
  'cs-go'(){const q=$('#cs-q');if(q)ui.cs.q=q.value;runCoverSearch()},
  'cs-kind'(b){ui.cs.kind=b.dataset.k;drawModal();if(ui.cs.q)runCoverSearch()},
@@ -2032,7 +2043,7 @@ Object.assign(ACT,{
   ui.draft={date:iso(new Date(+tm.start)),dur:m?String(m):'',kind:'teoria',of:tm.subject?'s:'+tm.subject:'',topic:'',q:'',ok:'',words:'',last:(subj(tm.subject)||{}).last||'',rev:true,revErr:true,fromTimer:true};
   openModal(sessionModal,'narrow');if(m>720)toast('O cronômetro ficou ligado por mais de 12 horas. Confira o tempo antes de salvar.')},
  async 'timer-cancel'(){if(!await ask({title:'Descartar o cronômetro?',body:'<p>O tempo contado até agora não é registrado.</p>',ok:'Descartar',cancel:'Continuar contando'}))return;D.edu.timer=null;touch('edu');render()},
- 'add-session'(b){const nx=cycle().next,s=b.dataset.s||'';ui.draft={date:today(),dur:'',kind:'teoria',of:s?'s:'+s:'',topic:'',q:'',ok:'',words:'',last:'',rev:true,revErr:true};openModal(sessionModal,'narrow')},
+ 'add-session'(b){const s=b.dataset.s||'';ui.draft={date:today(),dur:'',kind:'teoria',of:s?'s:'+s:'',topic:'',q:'',ok:'',words:'',last:'',rev:true,revErr:true};openModal(sessionModal,'narrow')},
  'save-session'(){const s=ui.draft,m=parseDur(s.dur);
   if(!(m>0)){toast('Informe quanto tempo você estudou, por exemplo 50 ou 1h30.');const n=$('#d-dur');if(n)n.focus();return}
   if(m>960){toast('Mais de 16 horas em um registro parece engano. Confira o tempo.');return}
@@ -2058,8 +2069,8 @@ Object.assign(ACT,{
   const hasScore=x.score!==''&&x.score!=null,hasMax=x.max!==''&&x.max!=null;if((hasMax&&(!Number.isFinite(+x.max)||+x.max<=0))||(hasScore&&(!Number.isFinite(+x.score)||+x.score<0||!hasMax||+x.score>+x.max))){toast('Informe uma nota entre zero e a nota máxima, que precisa ser maior que zero.');return}
   const o={id:x.id,title:String(x.title).trim(),kind:x.kind,date:x.date,repeat:x.repeat||'',score:hasScore?+x.score:'',max:hasMax?+x.max:'',main:!!x.main&&['prova','qualificacao','simulado'].includes(x.kind),notes:x.notes||''};ofSet(o,x.of);
   if(o.main)D.edu.exams.forEach(y=>{if(y.id!==o.id)y.main=false});
-  const old=byId(D.edu.exams,o.id);if(old)Object.assign(old,o);else D.edu.exams.push(o);touch('edu');closeModal()},
- 'exam-next'(b){if(ui.draft&&ui.draft.id===b.dataset.id&&modalFn){ACT['save-exam']();if(modalFn)return}const x=byId(D.edu.exams,b.dataset.id);if(!x||!x.repeat)return;const existing=x.nextId&&byId(D.edu.exams,x.nextId);if(existing){closeModal();toast('A próxima ocorrência já existe em '+fmtDate(existing.date)+'.');return}const n={...x,id:uid(),date:nextDue(x.date||today(),x.repeat),score:'',notes:'',previousId:x.id};delete n.nextId;x.nextId=n.id;if(x.main)x.main=false;D.edu.exams.push(n);touch('edu');closeModal();toast('Próxima data: '+fmtDate(n.date)+'. O registro anterior foi preservado.')},
+  const old=byId(D.edu.exams,o.id);if(old){if(old.date!==o.date||o.repeat!=='mensal')delete old.repDay;Object.assign(old,o)}else D.edu.exams.push(o);touch('edu');closeModal()},
+ 'exam-next'(b){if(ui.draft&&ui.draft.id===b.dataset.id&&modalFn){ACT['save-exam']();if(modalFn)return}const x=byId(D.edu.exams,b.dataset.id);if(!x||!x.repeat)return;const existing=x.nextId&&byId(D.edu.exams,x.nextId);if(existing){closeModal();toast('A próxima ocorrência já existe em '+fmtDate(existing.date)+'.');return}const day=repDayOf(x,x.date||today()),n={...x,id:uid(),date:nextDue(x.date||today(),x.repeat,day),score:'',notes:'',previousId:x.id};delete n.nextId;if(x.repeat==='mensal')n.repDay=day;else delete n.repDay;x.nextId=n.id;if(x.main)x.main=false;D.edu.exams.push(n);touch('edu');closeModal();toast('Próxima data: '+fmtDate(n.date)+'. O registro anterior foi preservado.')},
  async 'del-exam'(b){if(!await ask({title:'Excluir esta data?',body:'<p>A nota e as anotações dela também são apagadas.</p>',ok:'Excluir',cancel:'Manter'}))return;D.edu.exams=D.edu.exams.filter(x=>x.id!==b.dataset.id);touch('edu');closeModal()},
  'add-subject'(b){const inC=b.closest&&b.closest('.modal')?b.dataset.course||'':'';ui.subReturn=inC;ui.draft={id:uid(),name:'',course:b.dataset.course||'',weight:'1',level:'media',weekly:'',absences:'',maxAbs:'',minGrade:'',last:''};openModal(subjectModal,'narrow')},
  'edit-subject'(b){const s=subj(b.dataset.id);if(!s)return;ui.subReturn=b.closest&&b.closest('.modal')&&b.dataset.course?b.dataset.course:'';ui.draft={...s,weight:String(s.weight||1)};openModal(subjectModal,'narrow')},
@@ -2075,8 +2086,8 @@ Object.assign(ACT,{
 Object.assign(ACT,{
  // Concluir uma tarefa que se repete cria a próxima; reabrir desfaz a próxima, se ela ainda não foi feita.
  'toggle-step'(b){const s=byId(D.core.steps,b.dataset.id);if(!s)return;s.done=!s.done;s.doneAt=s.done?today():'';
-  if(s.rep){if(s.done&&!s.nextId){const n={id:uid(),pillar:s.pillar,text:s.text,due:nextDue(s.due||today(),s.rep),time:s.time||'',project:s.project||'',who:s.who||'',wait:!!s.wait,rep:s.rep,notes:'',done:false,created:today()};D.core.steps.push(n);s.nextId=n.id;toast(`Concluída. A próxima fica para ${fmtFull(n.due).replace(/\.$/,'')}.`)}
-   else if(!s.done&&s.nextId){const n=byId(D.core.steps,s.nextId),untouched=n&&!n.done&&!n.nextId&&!String(n.notes||'').trim()&&n.text===s.text&&n.due===nextDue(s.due||today(),s.rep)&&['pillar','time','project','who','rep'].every(k=>(n[k]||'')===(s[k]||''))&&!!n.wait===!!s.wait;if(!n||untouched){if(n)D.core.steps=D.core.steps.filter(x=>x!==n);delete s.nextId}}}
+  if(s.rep){if(s.done&&!s.nextId){const day=repDayOf(s,s.due||today()),n={id:uid(),pillar:s.pillar,text:s.text,due:nextDue(s.due||today(),s.rep,day),time:s.time||'',project:s.project||'',who:s.who||'',wait:!!s.wait,rep:s.rep,notes:'',done:false,created:today()};if(s.rep==='mensal')n.repDay=day;D.core.steps.push(n);s.nextId=n.id;toast(`Concluída. A próxima fica para ${fmtFull(n.due).replace(/\.$/,'')}.`)}
+   else if(!s.done&&s.nextId){const n=byId(D.core.steps,s.nextId),untouched=n&&!n.done&&!n.nextId&&!String(n.notes||'').trim()&&n.text===s.text&&n.due===nextDue(s.due||today(),s.rep,repDayOf(s,s.due||today()))&&['pillar','time','project','who','rep'].every(k=>(n[k]||'')===(s[k]||''))&&!!n.wait===!!s.wait;if(!n||untouched){if(n)D.core.steps=D.core.steps.filter(x=>x!==n);delete s.nextId}}}
   touch('core');render()},
  'wf'(b){ui.wf=b.dataset.t?{t:b.dataset.t,v:b.dataset.v}:null;render()},
  'wd-date'(b){(ui.wd=ui.wd||{}).due=b.dataset.v;render();const n=$('#wt-text');if(n)n.focus({preventScroll:true})},
@@ -2088,7 +2099,7 @@ Object.assign(ACT,{
  'save-task'(){const d=ui.draft;if(!String(d.text||'').trim()){toast('Escreva a tarefa.');const n=$('#d-text');if(n)n.focus();return}
   if(d.time&&!/^\d\d:\d\d$/.test(d.time))d.time='';if(d.rep&&!d.due)d.due=today();
   const o={text:String(d.text).trim(),due:d.due||'',time:d.time||'',project:d.project||'',who:String(d.who||'').trim(),wait:!!d.wait,rep:d.rep||'',notes:d.notes||''};
-  const s=byId(D.core.steps,d.id);if(s)Object.assign(s,o);else D.core.steps.push({id:d.id,pillar:'trabalho',done:false,created:today(),...o});touch('core');closeModal()},
+  const s=byId(D.core.steps,d.id);if(s){if(s.due!==o.due||o.rep!=='mensal')delete s.repDay;Object.assign(s,o)}else D.core.steps.push({id:d.id,pillar:'trabalho',done:false,created:today(),...o});touch('core');closeModal()},
  async 'del-task'(b){const s=byId(D.core.steps,b.dataset.id);if(!s)return;if(!await ask({title:'Excluir esta tarefa?',body:`<p>“${esc(s.text)}” sai da lista e não dá para recuperar.${s.rep?' As próximas repetições também deixam de ser criadas.':''}</p>`,ok:'Excluir tarefa',cancel:'Manter'}))return;
   D.core.steps=D.core.steps.filter(x=>x!==s);touch('core');closeModal()},
  'wh-step'(b){const h=ensureWorkHabit(),t=today();setHabitVal(t,h.id,Math.max(0,f2(hval(h,t)+(+b.dataset.d)*.5)));render()},
@@ -2133,7 +2144,7 @@ function finDraft(k,o,isNew){const m=ui.finMonth,d={_k:k,_new:isNew,...JSON.pars
  if(k==='income'){d.freq=d.freq||'mensal';d.kind=d.kind||'salario';d.month=String(d.month||12)}
  if(k==='invest')d.kind=d.kind||'objetivo';
  if(k==='debt')d.status=d.status||'emdia';
- if(k==='tx'){d.sign=d.amount>0?'+':'-';d.amount=d.amount!=null&&d.amount!==''?Math.abs(+d.amount):'';d.pay=d.card?'c:'+d.card:'conta';d.acc=d.acc||'pf';d.cat=d.cat||'Outros'}
+ if(k==='tx'){d.sign=d.amount>0?'+':'-';d.amount=d.amount!=null&&d.amount!==''?Math.abs(+d.amount):'';d.pay=d.card?'c:'+d.card:'conta';d.acc=d.acc||'pf';d.cat=d.cat||'Outros';d.payCard=d.payCard&&byId(D.fin.cards,d.payCard)?d.payCard:'';d.payInv=d.payInv||(d.date?d.date.slice(0,7):'')}
  ui.draft=d;openModal(finModal,'narrow')}
 const intIn=(v,a,b)=>{if(v===''||v==null)return'';const n=Math.round(+v);return isFinite(n)&&n>=a&&n<=b?n:NaN};
 function finSave(){const d=ui.draft,k=d._k,F=D.fin,m=ui.finMonth,cm=curM();const bad=t=>{toast(t);return false};
@@ -2141,10 +2152,13 @@ function finSave(){const d=ui.draft,k=d._k,F=D.fin,m=ui.finMonth,cm=curM();const
  const name=String(d.name||'').trim();
  if(k==='tx'){const v=money('amount',true,'o valor');if(isNaN(v))return;if(!v)return bad('O valor precisa ser maior que zero.');if(!d.date)return bad('Escolha a data.');const desc=String(d.desc||'').trim()||(d.sign==='+'?'Entrada':'Gasto');
   const card=/^c:/.test(d.pay||'')?d.pay.slice(2):'',cc=card&&byId(F.cards,card),amount=d.sign==='+'?v:-v;
-  if(!d._new){const x=allTx().find(t=>t.id===d.id);if(!x)return closeModal();const oldK='tx-'+x.date.slice(0,4);Object.assign(x,{desc,amount,cat:d.cat,acc:d.acc==='pj'?'pj':undefined});if(card){x.card=card;x.inv=cc?invMonthOf(cc,d.date):x.inv}else{delete x.card;delete x.inv}
+  // Pagamento de fatura vinculado a um cartão e a uma fatura (só para lançamentos da conta).
+  const link=!card&&d.cat==='Pagamento de fatura'&&d.payCard&&byId(F.cards,d.payCard)?{payCard:d.payCard,payInv:/^\d{4}-\d{2}$/.test(d.payInv||'')?d.payInv:d.date.slice(0,7)}:null;
+  const setLink=x=>{if(link){Object.assign(x,link);const c=byId(F.cards,link.payCard);c.paid=c.paid||{};if(!c.paid[link.payInv])c.paid[link.payInv]='x';touch('fin')}else{delete x.payCard;delete x.payInv}};
+  if(!d._new){const x=allTx().find(t=>t.id===d.id);if(!x)return closeModal();const oldK='tx-'+x.date.slice(0,4);Object.assign(x,{desc,amount,cat:d.cat,acc:d.acc==='pj'?'pj':undefined});setLink(x);if(card){const moved=card!==x.card||d.date!==x.date||!x.inv;x.card=card;if(cc&&moved)x.inv=addMonths(invMonthOf(cc,d.date),x.inst&&+x.inst.n>1?Math.round(+x.inst.n)-1:0)}else{delete x.card;delete x.inv}
    if(x.date!==d.date){x.date=d.date;const nk='tx-'+d.date.slice(0,4);if(nk!==oldK){D[oldK].items=D[oldK].items.filter(t=>t!==x);(D[nk]=D[nk]||{items:[]}).items.push(x);touch(nk)}}touch(oldK);_txv++;closeModal();return}
-  const n=card?clamp(Math.round(+d.parts||1),1,48):1,each=f2(amount/n);
-  for(let i=0;i<n;i++){const dk='tx-'+d.date.slice(0,4);(D[dk]=D[dk]||{items:[]});const x={id:uid(),date:d.date,desc:n>1?`${desc} (parcela ${i+1} de ${n})`:desc,amount:each,cat:d.cat,manual:true};if(d.acc==='pj')x.acc='pj';if(card){x.card=card;x.inv=addMonths(cc?invMonthOf(cc,d.date):addMonths(d.date.slice(0,7),1),i);if(n>1)x.inst={n:i+1,of:n}}D[dk].items.push(x);touch(dk)}
+  const n=card?clamp(Math.round(+d.parts||1),1,48):1,each=f2(amount/n),last=f2(amount-each*(n-1));
+  for(let i=0;i<n;i++){const dk='tx-'+d.date.slice(0,4);(D[dk]=D[dk]||{items:[]});const x={id:uid(),date:d.date,desc:n>1?`${desc} (parcela ${i+1} de ${n})`:desc,amount:i===n-1?last:each,cat:d.cat,manual:true};if(d.acc==='pj')x.acc='pj';if(card){x.card=card;x.inv=addMonths(cc?invMonthOf(cc,d.date):addMonths(d.date.slice(0,7),1),i);if(n>1)x.inst={n:i+1,of:n}}else setLink(x);D[dk].items.push(x);touch(dk)}
   _txv++;if(!card&&d.date.slice(0,7)>=cm&&d.acc!=='pj')moveBalance(cm,amount,d.sign==='+'?'Entrada lançada.':'Gasto lançado.');else toast(n>1?`Compra lançada em ${n} parcelas de ${brl(Math.abs(each))}.`:'Lançamento salvo.');closeModal();return}
  if(!name&&k!=='invest')return bad('Dê um nome.');
  const o=k==='invest'?{name:name||(d.kind==='reserva'?'Reserva de emergência':'Objetivo')}:{name};
@@ -2194,20 +2208,18 @@ Object.assign(ACT,{
  'fin-save-cost'(){const v=moneyVal(ui.draft.cost);if(v!==''&&(isNaN(v)||v<0)){toast('Use números, por exemplo 3.200.');return}D.fin.costOverride=v===''?'':f2(v);touch('fin');closeModal()},
  'imp-kind'(b){const I=ui.imp;I.kind=b.dataset.v;if(I.kind==='fatura'){I.card=I.card||(D.fin.cards[0]||{}).id||'__new';impInv()}drawModal()},
  'imp-acc'(b){ui.imp.acc=b.dataset.v;drawModal()},
- 'do-import':doImport,
- 'toggle-invest'(b){ACT['fin-aporte'](b)}});
+ 'imp-dup-all'(b){const I=ui.imp,st=classifyImport(I);I.dupSkip=b.dataset.v==='off'?st.map((x,i)=>x==='maybe'?i:-1).filter(i=>i>=0):[];drawModal()},
+ 'do-import':doImport});
 function impInv(){const I=ui.imp,last=I.rows.map(r=>r.date).sort().pop(),c=byId(D.fin.cards,I.card);I.inv=c&&last?invMonthOf(c,last):last?addMonths(last.slice(0,7),1):curM()}
-function doImport(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,have=new Map(),occ=new Map(),F=D.fin;let n=0,last='',net=0,cid='';
+function doImport(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,F=D.fin;let n=0,last='',net=0,cid='';
  if(card){const inv=($('#imp-inv')||{}).value||I.inv;if(!/^\d{4}-\d\d$/.test(inv||'')){toast('Escolha o mês em que a fatura vence.');return}I.inv=inv;
   if(I.card==='__new'||!byId(F.cards,I.card)){const nm=(($('#imp-cardname')||{}).value||I.cardName||'').trim()||'Cartão';const c={id:uid(),name:nm,closeDay:'',dueDay:'',max:''};F.cards.push(c);touch('fin');cid=c.id}else cid=I.card}
- const importedRows=[];
- for(const x of allTx()){const key=x.fitid||x.date+'|'+x.desc+'|'+x.amount;have.set(key,(have.get(key)||0)+1)}
- for(const r of I.rows){const amount=f2(r.amount*k);if(card&&guessCat(r.desc,amount)==='Pagamento de fatura')continue;const key=r.fitid||r.date+'|'+r.desc+'|'+amount,j=(occ.get(key)||0)+1;occ.set(key,j);
-  if(j<=(have.get(key)||0))continue;
-  const dk='tx-'+r.date.slice(0,4);if(!D[dk])D[dk]={items:[]};const it={id:uid(),date:r.date,desc:r.desc,amount,cat:guessCat(r.desc,amount)};if(r.fitid)it.fitid=r.fitid;
-  if(card){it.card=cid;it.inv=I.inv;const ins=parseInst(r.desc,true);if(ins)it.inst=ins}else if(I.acc==='pj')it.acc='pj';
-  D[dk].items.push(it);importedRows.push(r);touch(dk);n++;net+=amount;if(r.date>last)last=r.date}
- const M=card?null:importMatches(importedRows,I.acc);if(M){for(const k of ['bills','inc','recv'])M[k]=M[k].filter(x=>!(I.unchecked||[]).includes(x.token))}let marks=0;if(M){M.bills.forEach(x=>{x.o.paid=x.o.paid||{};x.o.paid[x.m]='x';marks++});M.inc.forEach(x=>{x.o.got=x.o.got||{};x.o.got[x.m]=true;marks++});M.recv.forEach(x=>{x.o.got=true;marks++});if(marks)touch('fin')}
+ const importedRows=[],st=classifyImport({...I,card:card?cid:I.card}),pays=new Map(importPayments(I,st).filter(x=>!(I.unchecked||[]).includes(x.token)).map(x=>[x.i,x]));let linked=0;
+ I.rows.forEach((r,i)=>{if(!willImport(I,st,i))return;const amount=f2(r.amount*k);
+  const dk='tx-'+r.date.slice(0,4);if(!D[dk])D[dk]={items:[]};const it={id:uid(),date:r.date,desc:r.desc,amount,cat:guessCat(r.desc,amount)};if(r.fitid)it.fitid=r.fitid;if(I.acct)it.acct=I.acct;
+  if(card){it.card=cid;it.inv=I.inv;const ins=parseInst(r.desc,true);if(ins)it.inst=ins}else{if(I.acc==='pj')it.acc='pj';const p=pays.get(i);if(p){it.cat='Pagamento de fatura';it.payCard=p.card.id;it.payInv=p.inv;p.card.paid=p.card.paid||{};if(!p.card.paid[p.inv])p.card.paid[p.inv]='x';linked++;touch('fin')}}
+  D[dk].items.push(it);importedRows.push(r);touch(dk);n++;net+=amount;if(r.date>last)last=r.date});
+ const M=card?null:importMatches(importedRows,I.acc);if(M){for(const k of ['bills','inc','recv'])M[k]=M[k].filter(x=>!(I.unchecked||[]).includes(x.token))}let marks=linked;if(M){M.bills.forEach(x=>{x.o.paid=x.o.paid||{};x.o.paid[x.m]='x';marks++});M.inc.forEach(x=>{x.o.got=x.o.got||{};x.o.got[x.m]=true;marks++});M.recv.forEach(x=>{x.o.got=true;marks++});if(marks)touch('fin')}
  const addBal=!card&&(I.acc||'pf')==='pf'&&($('#imp-bal')||{}).checked;if(addBal&&n){F.balance=f2((+F.balance||0)+net);F.balanceAt=today();touch('fin')}
  _txv++;if(card&&I.inv){ui.finMonth=I.inv}else if(last){ui.finMonth=last.slice(0,7)}ui.year=+ui.finMonth.slice(0,4);ui.imp=null;closeModal();
  toast(n?`${plu(n,'lançamento importado','lançamentos importados')}${marks?`, ${plu(marks,'item marcado','itens marcados')} como pago ou recebido`:''}${addBal?`. Saldo em conta: ${brl(F.balance)}`:''}.`:'Todos os lançamentos desse arquivo já estavam no painel.')}

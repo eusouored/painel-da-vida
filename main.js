@@ -46,11 +46,15 @@ const startHidden = process.argv.includes('--hidden') && startLink === null;
 
 /* ---------- utilidades de arquivo ---------- */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-async function writeAtomic(file, text) {
+// expect (opcional): mtime que o arquivo deve ter logo antes da troca (null = não deve existir).
+// Se outro computador mudou o arquivo enquanto gravávamos, desiste com o código 'CONFLITO' e apaga o temporário.
+const mtimeOf = file => { try { return fs.statSync(file).mtimeMs; } catch (e) { return null; } };
+async function writeAtomic(file, text, expect) {
   const tmp = file + '.tmp-' + process.pid;
   const fh = await fs.promises.open(tmp, 'w');
   try { await fh.writeFile(text); await fh.sync(); } finally { await fh.close(); }
   for (let i = 0; ; i++) {
+    if (expect !== undefined && mtimeOf(file) !== expect) { await fs.promises.rm(tmp, { force: true }); throw Object.assign(new Error('conflito'), { code: 'CONFLITO' }); }
     try { await fs.promises.rename(tmp, file); return; } catch (e) {
       // No Windows o Google Drive, o antivírus ou o indexador podem segurar o arquivo por alguns instantes.
       if (i >= 15 || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) { await fs.promises.rm(tmp, { force: true }); throw e; }
@@ -84,7 +88,7 @@ function loadCfg() {
 function saveCfg() {
   try { fs.mkdirSync(path.dirname(cfgPath()), { recursive: true }); writeAtomicSync(cfgPath(), JSON.stringify(cfg, null, 1)); } catch (e) { /* tenta de novo na próxima mudança */ }
 }
-const publicCfg = () => ({ folder: cfg.folder, reminder: cfg.reminder, autostart: cfg.autostart, version: app.getVersion() });
+const publicCfg = () => ({ folder: cfg.folder, reminder: cfg.reminder, autostart: cfg.autostart, autostartSupported: process.platform === 'win32' && app.isPackaged, version: app.getVersion() });
 function applyAutostart() {
   if (process.platform !== 'win32' || !app.isPackaged) return;
   app.setLoginItemSettings({ openAtLogin: !!cfg.autostart, path: process.execPath, args: ['--hidden'] });
@@ -164,15 +168,31 @@ function readAll() {
 }
 async function keepCopy(key, file) {
   // Uma cópia por dia de cada arquivo antes de sobrescrever; guarda as 10 mais recentes.
+  // O rodízio só conta as cópias diárias "chave (AAAA-MM-DD).json"; as de conflito têm o rodízio próprio (keepConflict).
   try {
     const dir = copiesDir();
     const dest = path.join(dir, key + ' (' + isoToday() + ').json');
     if (fs.existsSync(dest)) return;
     await fs.promises.mkdir(dir, { recursive: true });
     await fs.promises.copyFile(file, dest);
-    const old = (await fs.promises.readdir(dir)).filter(f => f.startsWith(key + ' (') && f.endsWith(').json')).sort();
+    const old = (await fs.promises.readdir(dir)).filter(f => f.startsWith(key + ' (') && /^\d{4}-\d{2}-\d{2}\)\.json$/.test(f.slice(key.length + 2))).sort();
     for (const f of old.slice(0, Math.max(0, old.length - KEEP_COPIES))) await fs.promises.rm(path.join(dir, f), { force: true });
   } catch (e) { /* a cópia é uma proteção extra; não impede a gravação */ }
+}
+// Versão desta janela que perdeu um conflito com outro computador: vai para copias como "chave (conflito AAAA-MM-DD HH-MM-SS).json".
+// Não mexe em known (o arquivo principal continua o do outro computador). Guarda as 20 mais recentes de cada chave;
+// duas no mesmo segundo ficam com a mais nova.
+const KEEP_CONFLICTS = 20;
+async function keepConflict(key, text) {
+  const d = new Date(), dir = copiesDir();
+  const name = key + ' (conflito ' + isoToday() + ' ' + pad(d.getHours()) + '-' + pad(d.getMinutes()) + '-' + pad(d.getSeconds()) + ').json';
+  await fs.promises.mkdir(dir, { recursive: true });
+  await writeAtomic(path.join(dir, name), text);
+  try {
+    const old = (await fs.promises.readdir(dir)).filter(f => f.startsWith(key + ' (conflito ') && f.endsWith(').json')).sort();
+    for (const f of old.slice(0, Math.max(0, old.length - KEEP_CONFLICTS))) await fs.promises.rm(path.join(dir, f), { force: true });
+  } catch (e) { /* o rodízio fica para a próxima */ }
+  return name;
 }
 // Cópia de um momento (antes de restaurar um backup ou de apagar uma parte): pasta própria em copias, guarda as 5 mais recentes.
 async function snapshot(label, keys) {
@@ -319,10 +339,12 @@ function createWindow(forceShow) {
   win.once('ready-to-show', () => { if (forceShow || !startHidden) firstShow(); });
   win.on('focus', notifyChanges);
   // Ao desligar ou sair do Windows a janela não pode se esconder na bandeja: isso seguraria o encerramento.
-  for (const ev of ['query-session-end', 'session-end']) win.on(ev, () => {
-    quitting = true;
-    try { win.webContents.executeJavaScript('window.__pvFlush ? window.__pvFlush() : null').catch(() => {}); } catch (e) { /* janela já fechando */ }
-  });
+  // Os dois eventos só existem no Windows. 'query-session-end' chega antes e já começa a gravar, mas o desligamento
+  // ainda pode ser cancelado, então a janela continua indo para a bandeja; 'session-end' confirma o encerramento.
+  // O pedido de gravação não é esperado: o Windows pode encerrar o processo antes de ele terminar.
+  const flushSoon = () => { try { win.webContents.executeJavaScript('window.__pvFlush ? window.__pvFlush() : null').catch(() => {}); } catch (e) { /* janela já fechando */ } };
+  win.on('query-session-end', flushSoon);
+  win.on('session-end', () => { quitting = true; flushSoon(); });
   win.on('close', e => {
     if (quitting) return;
     e.preventDefault(); win.hide();
@@ -394,13 +416,14 @@ function registerIpc() {
   handle('folder:choose', () => chooseFolder());
   handle('folder:open', () => { if (rootOk()) shell.openPath(cfg.folder); });
   handle('data:readAll', () => { const r = readAll(); if (!r.error) startWatch(); return r; });
+  const okKey = key => typeof key === 'string' && KEY_RE.test(key);
   handle('data:read', key => {
-    if (!KEY_RE.test(key)) return { error: 'chave' };
+    if (!okKey(key)) return { error: 'chave' };
     if (!rootOk()) return { error: 'pasta-ausente' };
     try { return { doc: readDocFile(key) }; } catch (e) { return e.code === 'ENOENT' ? { missing: true } : { bad: true }; }
   });
   handle('data:write', async (key, data) => {
-    if (!KEY_RE.test(key)) return { error: 'chave' };
+    if (!okKey(key)) return { error: 'chave' };
     if (!rootOk()) return { error: 'pasta-ausente' };
     const text = JSON.stringify(data);
     if (!text || text.length > MAX_DOC) return { error: 'grande' };
@@ -411,17 +434,28 @@ function registerIpc() {
     try {
       await fs.promises.mkdir(dataDir(), { recursive: true });
       if (st) await keepCopy(key, file);
-      await writeAtomic(file, text);
+      // Confere o mtime de novo logo antes da troca: o Google Drive pode ter trazido outra versão nesse meio-tempo.
+      await writeAtomic(file, text, st ? st.mtimeMs : null);
       known.set(key, fs.statSync(file).mtimeMs);
       return { ok: true };
-    } catch (e) { return { error: e.code || 'gravar' }; }
+    } catch (e) { return e.code === 'CONFLITO' ? { conflict: true } : { error: e.code || 'gravar' }; }
   });
-  handle('data:delete', async key => {
-    if (!KEY_RE.test(key) || !rootOk()) return false;
-    await snapshot('antes de apagar ' + key, [key]);
-    fs.rmSync(path.join(dataDir(), key + '.json'), { force: true });
+  // opts.skipSnapshot: a página acabou de guardar um momento completo (antes de restaurar) e não quer outro por parte,
+  // que empurraria aquele para fora do rodízio de 5.
+  handle('data:delete', async (key, opts) => {
+    if (!okKey(key)) return { deleted: false, error: 'chave' };
+    if (!rootOk()) return { deleted: false, error: 'pasta-ausente' };
+    if (!(opts && opts.skipSnapshot === true)) await snapshot('antes de apagar ' + key, [key]);
+    try { fs.rmSync(path.join(dataDir(), key + '.json'), { force: true }); } catch (e) { return { deleted: false, error: e.code || 'apagar' }; }
     known.delete(key);
-    return true;
+    return { deleted: true };
+  });
+  handle('data:conflict', async (key, data) => {
+    if (!okKey(key)) return { error: 'chave' };
+    if (!rootOk()) return { error: 'pasta-ausente' };
+    const text = JSON.stringify(data);
+    if (!text || text.length > MAX_DOC) return { error: 'grande' };
+    try { return { ok: true, file: await keepConflict(key, text) }; } catch (e) { return { error: e.code || 'gravar' }; }
   });
   handle('data:snapshot', async label => snapshot(typeof label === 'string' ? label : 'cópia'));
   handle('asset:save', async (buf, type) => {
@@ -430,6 +464,8 @@ function registerIpc() {
     if (!rootOk()) throw new Error('pasta-ausente');
     const bytes = Buffer.from(buf);
     if (!bytes.length || bytes.length > MAX_ASSET) throw new Error('tamanho');
+    // O tipo informado pela página precisa bater com o conteúdo.
+    if (type === 'application/pdf' ? bytes.toString('latin1', 0, 5) !== '%PDF-' : covers.magic(bytes) !== type) throw new Error('tipo não confere');
     const id = crypto.randomBytes(12).toString('hex') + '.' + ext;
     await fs.promises.mkdir(filesDir(), { recursive: true });
     await fs.promises.writeFile(path.join(filesDir(), id), bytes);
@@ -486,12 +522,15 @@ if (!app.requestSingleInstanceLock()) {
     loadCfg();
     harden();
     if (process.platform === 'win32' && app.isPackaged) app.setAsDefaultProtocolClient(LINK);
-    protocol.handle('arquivo', req => {
+    protocol.handle('arquivo', async req => {
       const p = assetPath(req.url);
       const head = { 'access-control-allow-origin': '*', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
-      if (!p || !fs.existsSync(p)) return new Response('não encontrado', { status: 404, headers: head });
+      const missing = () => new Response('não encontrado', { status: 404, headers: head });
+      if (!p) return missing();
+      let body;
+      try { body = await fs.promises.readFile(p); } catch (e) { return missing(); } // leitura sem travar o processo principal
       const type = EXT_TYPE[path.extname(p).slice(1)] || 'application/octet-stream';
-      return new Response(fs.readFileSync(p), { headers: { ...head, 'content-type': type } });
+      return new Response(body, { headers: { ...head, 'content-type': type } });
     });
     registerIpc();
     applyAutostart();
@@ -505,9 +544,11 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     if (flushed || !win || win.isDestroyed()) return;
     e.preventDefault();
-    Promise.race([win.webContents.executeJavaScript('window.__pvFlush ? window.__pvFlush() : null'), sleep(3000)])
+    // Espera a página terminar de gravar (o __pvFlush desiste sozinho perto de 14 s); 15 s é o limite daqui.
+    Promise.race([win.webContents.executeJavaScript('window.__pvFlush ? window.__pvFlush() : null'), sleep(15000)])
       .catch(() => {}).finally(() => { flushed = true; app.quit(); });
   });
   app.on('window-all-closed', () => { /* continua na bandeja */ });
+  // 'shutdown' só é emitido no Linux e no macOS; no Windows vale o 'session-end' da janela.
   try { powerMonitor.on('shutdown', e => { if (flushed || !win || win.isDestroyed()) return; e.preventDefault(); quitting = true; app.quit(); }); } catch (e) { /* sem suporte neste sistema */ }
 }

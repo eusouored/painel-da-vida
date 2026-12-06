@@ -6,6 +6,35 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.0] - 2026-12-05
+
+### Segurança
+- Electron atualizado de 33 para 45.6.1 (Chromium com as correções de segurança atuais); Node 22.12 ou mais novo para desenvolver.
+- Arquivos anexados (certificados e anexos restaurados de backup) só são aceitos se o conteúdo for de fato PDF, PNG, JPG ou WebP.
+- Política de conteúdo também bloqueia molduras e envio de formulários para fora.
+
+### Alterado
+- Pagamentos de fatura no extrato do banco ficam vinculados ao cartão e à fatura que quitam (pelo valor da fatura, pelo nome do cartão ou por haver um cartão só; dá para ajustar ao editar o lançamento). Eles tiram o valor do saldo e marcam a fatura como paga, mas não contam como gasto de novo quando as compras da fatura já estão lançadas.
+- Importação de extratos: só são eliminados sozinhos os duplicados confirmados, com o mesmo identificador da transação vindo da mesma conta de origem (o banco e a conta do OFX são guardados). Lançamentos só parecidos, com mesma data, descrição e valor, aparecem como possíveis duplicados para você decidir, e entram por padrão.
+- Tarefas e provas que se repetem todo mês guardam o dia original: uma do dia 31 vence em 28 ou 29 de fevereiro e volta ao dia 31 em março.
+
+### Corrigido
+- Uma parte que não conseguia ser gravada impedia a gravação de todas as outras.
+- Uma mudança vinda de outro computador podia ser sobrescrita sem aviso quando chegava durante uma edição; agora a sua versão é guardada em `copias/<parte> (conflito …).json` antes de abrir a mais nova, também nos conflitos ao gravar.
+- Restaurar um backup podia apagar o próprio retrato de segurança tirado antes; se o retrato falhar, a restauração não acontece.
+- Ao sair, o painel espera até 15 s pelas gravações pendentes (antes, 3 s) e também grava quando a janela perde o foco e quando o Windows avisa que vai encerrar a sessão.
+- A migração do salário de versões antigas para a lista de rendas nunca rodava.
+- Editar uma compra parcelada no cartão movia a parcela para a fatura errada; parcelas agora somam exatamente o valor da compra.
+- A sugestão "guardar dinheiro" voltou a abrir o editor do objetivo; metas antigas de humor mantêm a medida no formulário.
+- Valores com o sinal de menos tipográfico (−) nos extratos são lidos.
+
+### Removido
+- Código e estilos que não eram mais usados (cerca de 16 funções, 12 ações e 280 seletores de CSS).
+
+### Desenvolvimento
+- Testes novos do processo principal (`test/main.test.js`) e das regras da interface (`test/app.test.js`); `npm test` roda todos e a publicação só gera o instalador com eles passando.
+- `npm run check` confere todos os arquivos versionados atrás de dados pessoais, as chaves do CSS sem contar comentários, a versão do Node exigida pelo Electron e as partes internas do electron-builder de que o build depende.
+
 ## [1.2.0] - 2026-12-05
 
 ### Adicionado
@@ -64,7 +93,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0
 [1.1.1]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/eusouored/painel-da-vida/releases/tag/v1.1.0

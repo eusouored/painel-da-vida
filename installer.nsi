@@ -193,6 +193,10 @@ Section "Instalar"
   DetailPrint "Fechando o painel, se estiver aberto..."
   !insertmacro FecharApp
   SetOutPath "$INSTDIR"
+  ; Arquivos do Electron 33 (até a 1.2.0) que o Electron 45 não usa mais. Numa atualização eles ficariam
+  ; soltos na pasta e o Chromium novo poderia carregar uma versão antiga deles.
+  Delete "$INSTDIR\libEGL.dll"
+  Delete "$INSTDIR\libGLESv2.dll"
   DetailPrint "Copiando o programa..."
   File /r "${SRC}/*"
   File "/oname=LICENCAS.txt" "LICENCAS.txt"

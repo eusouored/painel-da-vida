@@ -18,7 +18,9 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Uma tag não publica instalador se as verificações ou os testes falharem.
       - run: npm run check
+      - run: npm test
 
       - name: Conferir a tag com a versão do package.json
         run: |

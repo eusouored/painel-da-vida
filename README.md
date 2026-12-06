@@ -91,22 +91,22 @@ Get-FileHash .\Painel-da-Vida-Instalador-1.1.0.exe -Algorithm SHA256
 - **Tudo fica na pasta que você escolher**, em arquivos JSON legíveis (`core.json`, `fin.json`, `log-2026.json` e outros). Nada é enviado para servidores do projeto, porque eles não existem.
 - **A única conexão com a internet** é a busca de capas e pôsteres, feita só quando você pede (ou, em filmes e séries, enquanto digita o nome, para sugerir títulos) e enviando apenas o título pesquisado: livros no Apple Books, Google Livros e Open Library; filmes e séries no JustWatch, IMDb e TVmaze; animes no MyAnimeList (Jikan), Kitsu, AniList e JustWatch.
 - **Cada imagem baixada é conferida** antes de aparecer: só vem de endereços conhecidos e por https, tem limite de tamanho, precisa ser de fato JPG, PNG ou WebP, passa pelo antivírus do Windows (Microsoft Defender) e é redesenhada pelo painel antes de ser guardada, o que descarta qualquer conteúdo escondido no arquivo.
-- **Proteção contra perda**: antes de sobrescrever um arquivo, o painel guarda uma cópia do dia em `copias/`. Se o mesmo arquivo for alterado em outro computador ao mesmo tempo, o painel percebe, abre a versão mais nova e avisa.
+- **Proteção contra perda**: os dados ficam em `Painel da Vida/dados/` e, antes de sobrescrever um arquivo, o painel guarda uma cópia do dia em `dados/copias/`. Se o mesmo arquivo for alterado em outro computador ao mesmo tempo, o painel guarda a versão deste computador em `dados/copias/` como cópia de conflito, abre a versão mais nova e avisa.
 - **Sem telemetria**, sem anúncios e sem conta.
 
 Detalhes técnicos em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 ## Desenvolvimento
 
-Requisitos: [Node.js](https://nodejs.org) 20 ou mais novo e Python 3.
+Requisitos: [Node.js](https://nodejs.org) 22.12 ou mais novo (exigido pelo Electron 45) e Python 3.
 
 ```sh
 git clone https://github.com/eusouored/painel-da-vida.git
 cd painel-da-vida
 npm install
 npm start            # abre o aplicativo em modo de desenvolvimento
-npm run check        # verificações rápidas (sintaxe, versão, notas, caminhos pessoais)
-npm test             # testes da busca de capas (sem internet, com respostas simuladas)
+npm run check        # verificações rápidas (sintaxe, CSS, versão, notas, caminhos pessoais, partes do electron-builder)
+npm test             # todos os testes: busca de capas, processo principal e interface (sem internet)
 npm run build:win    # gera o instalador do Windows em dist/
 ```
 

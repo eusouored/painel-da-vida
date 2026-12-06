@@ -36,7 +36,7 @@ Para testar sem mexer nos seus dados reais, escolha uma pasta vazia na primeira 
 
 1. Crie um branch a partir de `main` (`git switch -c corrige-parcelas`).
 2. Faça commits pequenos, com mensagens em português que digam o que mudou para quem usa.
-3. Rode `npm run check` e `npm test`, e teste no aplicativo, nos temas claro e escuro.
+3. Rode `npm run check` e `npm test` (que roda todos os testes de `test/`), e teste no aplicativo, nos temas claro e escuro. Arquivo de teste novo em `test/` precisa entrar no script `test` do `package.json`; o `npm run check` avisa se faltar.
 4. Se a mudança aparece para quem usa, registre em `CHANGELOG.md`, na seção **Não lançado**.
 5. Abra o pull request preenchendo o modelo.
 
