@@ -534,13 +534,22 @@ test('janela de importação mostra duplicados confirmados, possíveis duplicado
     { id: 'p1', date: '2026-02-20', desc: 'Loja', amount: -500, cat: 'Compras', card: 'nu', inv: '2026-03' }]);
   pv('ui').imp = imp([{ date: '2026-03-02', desc: 'Padaria', amount: -10, fitid: 'F1' }, { date: '2026-03-04', desc: 'Café', amount: -8 },
     { date: '2026-03-10', desc: 'PAGAMENTO DE FATURA', amount: -500 }, { date: '2026-03-12', desc: 'PAGAMENTO FATURA', amount: -42 }]);
-  const html = pv('importModal')();
+  // Em etapas: arquivo, duplicados, pagamentos e contas, confirmação.
+  const step = n => { pv('ui').imp.step = n; return pv('importModal')(); };
+  let html = step(0);
   assert.match(html, /1 lançamento já estava no painel com o mesmo identificador/);
+  assert.match(html, /aria-current="step"><span>1<\/span>Arquivo/);
+  assert.match(html, /data-act="imp-step" data-d="1">Continuar/);
+  html = step(1);
   assert.match(html, /Possíveis duplicados \(1\)/);
   assert.match(html, /data-imp-dup="1" checked/);
+  html = step(2);
   assert.match(html, /paga a fatura do Nubank de/);
   assert.match(html, /1 pagamento de fatura ficou sem cartão identificado/);
+  html = step(3);
   assert.match(html, /Importar 3 lançamentos/);
+  assert.match(html, /Vão entrar <b>3 lançamentos<\/b>/);
+  assert.equal(step(9), html);
 });
 
 test('expediente com pausa: o tempo parado não conta e vira o campo Pausas do lançamento', () => {
@@ -583,4 +592,73 @@ test('encerrar durante a pausa termina o expediente na hora em que a pausa come�
   pv("ui.draft.brk='abc'"); pv("ACT['save-entry']()"); assert.equal(plain(pv('D.work.entries')).length, 0);
   pv("ui.draft.brk='1h30'"); pv("ACT['save-entry']()");
   assert.equal(plain(pv('D.work.entries[0]')).min, 90);
+});
+
+test('filmes: estrelas no pôster dão nota, e nota em título da fila marca como visto hoje', () => {
+  const { pv } = loadApp('2026-03-16T10:00:00');
+  pv('hydrate')({ lib: { media: [
+    { id: 'q1', title: 'Na fila', kind: 'filme', status: 'quero' },
+    { id: 'v1', title: 'Visto', kind: 'filme', status: 'visto', date: '2026-02-01', rating: 3 },
+  ] } });
+  pv("ACT['media-rate']({dataset:{id:'q1',v:'4'}})");
+  let q = plain(pv("D.lib.media.find(m=>m.id==='q1')"));
+  assert.equal(q.status, 'visto'); assert.equal(q.rating, 4); assert.equal(q.date, '2026-03-16');
+  pv("ACT['media-rate']({dataset:{id:'v1',v:'5'}})");
+  let v = plain(pv("D.lib.media.find(m=>m.id==='v1')"));
+  assert.equal(v.rating, 5); assert.equal(v.date, '2026-02-01');
+  pv("ACT['media-rate']({dataset:{id:'v1',v:'0'}})");
+  v = plain(pv("D.lib.media.find(m=>m.id==='v1')"));
+  assert.equal(v.rating, undefined); assert.equal(v.status, 'visto');
+});
+
+test('Letterboxd: o feed entra como vistos sem duplicar e respeita o que já foi lido', () => {
+  const { pv } = loadApp('2026-12-10T10:00:00');
+  pv('hydrate')({ lib: { media: [{ id: 'q1', title: 'Filme A & Cia', kind: 'filme', status: 'quero' }] } });
+  const items = [
+    { guid: 'g2', title: 'Filme B', year: 1962, rating: 0, date: '2026-12-05', slug: 'filme-b', tmdb: '', poster: '' },
+    { guid: 'g1', title: 'Filme A & Cia', year: 2014, rating: 3.5, date: '2026-12-01', slug: 'filme-a', tmdb: '244786', poster: '' },
+  ];
+  const r = plain(pv('lbApply')(items));
+  assert.equal(r.added, 1); assert.equal(r.updated, 1);
+  const a = plain(pv("D.lib.media.find(m=>m.id==='q1')"));
+  assert.equal(a.status, 'visto'); assert.equal(a.rating, 3.5); assert.equal(a.tmdb, '244786'); assert.equal(a.date, '2026-12-01');
+  // De novo: nada muda, mesmo que o filme tenha sido apagado aqui.
+  pv("D.lib.media=D.lib.media.filter(m=>m.title!=='Filme B')");
+  const r2 = plain(pv('lbApply')(items));
+  assert.equal(r2.added + r2.updated, 0);
+  assert.equal(plain(pv('D.lib.media')).length, 1);
+});
+
+test('Letterboxd: a exportação traz vistos, notas e a lista quero ver', () => {
+  const { pv } = loadApp('2026-12-10T10:00:00');
+  pv('hydrate')({ lib: { media: [{ id: 'x', title: 'Já Tenho', kind: 'filme', status: 'visto', date: '2026-01-01' }] } });
+  const r = plain(pv('lbImportCsv')({
+    watched: 'Date,Name,Year,Letterboxd URI\n2025-03-01,Já Tenho,2001,https://boxd.it/a\n2025-04-02,"Vírgula, A",1999,https://boxd.it/b\n',
+    diary: 'Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2025-05-03,"Vírgula, A",1999,https://boxd.it/c,4.5,,,2025-05-01\n',
+    ratings: 'Date,Name,Year,Letterboxd URI,Rating\n2025-05-03,Já Tenho,2001,https://boxd.it/a,3\n',
+    watchlist: 'Date,Name,Year,Letterboxd URI\n2025-06-01,Quero Este,2020,https://boxd.it/d\n2025-06-01,Já Tenho,2001,https://boxd.it/a\n',
+  }));
+  assert.equal(r.seen, 1); assert.equal(r.want, 1); assert.equal(r.rated, 2);
+  const M = plain(pv('D.lib.media'));
+  assert.equal(M.length, 3);
+  const v = M.find(m => m.title === 'Vírgula, A');
+  assert.equal(v.status, 'visto'); assert.equal(v.date, '2025-05-01'); assert.equal(v.rating, 4.5); assert.equal(v.year, 1999);
+  const j = M.find(m => m.title === 'Já Tenho');
+  assert.equal(j.date, '2026-01-01'); assert.equal(j.rating, 3);
+  assert.equal(M.find(m => m.title === 'Quero Este').status, 'quero');
+});
+
+test('cruzamento com as simulações: estorno, data no fim da compra e critério do check-in', () => {
+  const { pv } = loadApp('2026-03-20T12:00:00');
+  pv('hydrate')({ fin: { cards: [{ id: 'nu', name: 'Nubank', closeDay: 3, dueDay: 10 }] }, 'tx-2026': { items: [
+    { id: 'a', date: '2026-03-05', desc: 'Loja', amount: -200, cat: 'Compras', card: 'nu', inv: '2026-03' },
+    { id: 'b', date: '2026-03-07', desc: 'Estorno Loja', amount: 50, cat: 'Compras', card: 'nu', inv: '2026-03' }] } });
+  assert.equal(plain(pv("spendOf('2026-03')")).cats.Compras, 150);
+  const I = pv('parseInst');
+  assert.equal(I('COMPRA 05/11', true), null);
+  assert.deepEqual(plain(I('Loja Xyz 05/11', true)), { n: 5, of: 11 });
+  assert.deepEqual(plain(I('Parcela 3/10', false)), { n: 3, of: 10 });
+  const C = pv('checkinDone');
+  assert.equal(C(undefined), false); assert.equal(C({ h: {} }), false);
+  assert.equal(C({ h: { treino: 1 } }), true); assert.equal(C({ note: ' ok ', h: {} }), true); assert.equal(C({ mood: 4 }), true);
 });

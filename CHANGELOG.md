@@ -6,6 +6,30 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.4.0] - 2026-12-11
+
+### Adicionado
+- Filmes e séries: conexão com o Letterboxd pelo nome de usuário. O diário público é lido a cada 6 horas (ou na hora, pelo botão) e cada filme registrado lá entra como visto, com data e nota. Também dá para importar a exportação do Letterboxd (.zip ou .csv).
+- Importação de extrato em etapas: arquivo e resumo, possíveis duplicados, pagamentos e contas, e confirmação. As etapas sem nada para decidir são puladas.
+
+### Alterado
+- Visual novo: menu flutuante, cartões de cantos largos, botões em pílula e um cartão de destaque verde por página, nos temas claro e escuro.
+- Hoje: o topo virou um cartão “Seu dia” com o progresso dos hábitos e atalhos para lançar gasto, começar a estudar e começar o expediente; o resumo do mês mostra quanto está livre com uma barra de contas e reserva. Saíram selos repetidos.
+- Cartões de alturas diferentes ficam em duas colunas sem vãos em Finanças, Estudos, Semana e Saúde.
+- Cantos concêntricos: blocos dentro de cartões usam o raio do cartão menos o espaçamento, para as curvas correrem paralelas.
+- Caixas de texto só esticam para baixo, dentro da largura do cartão, entre uma altura mínima e uma máxima.
+- Gráficos e calendário de leitura mostram os dias da semana como seg, ter, qua… em vez de letras soltas.
+- Filmes e séries: a seção “Vendo agora” saiu. Os títulos em andamento ficam na fila, marcados como “Em andamento”.
+- Os pôsteres trocam os botões “Começar” e “Reabrir” por estrelas clicáveis. Dar nota a um título da fila o marca como visto hoje, com opção de desfazer; clicar de novo na nota atual tira a nota.
+- Títulos, tipo e estrelas ficam alinhados entre os pôsteres de uma mesma linha, e os cartões lado a lado (como Metas e Próximos passos) têm a mesma altura.
+- As listas de escolha do app inteiro ganham a mesma seta desenhada, centrada e com folga da borda, e a mesma altura dos campos ao lado.
+
+### Corrigido
+- O aviso “Você ainda não fez o check-in” usa o mesmo critério do lembrete do Windows: humor, sono, nota ou algum hábito marcado.
+- Estornos no cartão abatem o gasto da categoria no orçamento em vez de serem ignorados.
+- Uma compra no cartão com data no fim da descrição (por exemplo “compra 05/11”) não é mais lida como parcela 5 de 11.
+- Com “reduzir movimento” ligado, os botões não fazem mais o efeito de mola.
+
 ## [1.3.1] - 2026-12-06
 
 ### Adicionado
@@ -102,7 +126,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0

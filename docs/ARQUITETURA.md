@@ -12,6 +12,7 @@ O Painel da Vida é um aplicativo Electron sem servidor. A interface é HTML, CS
 ┌───────────────────────────────┴──────────────── processo principal (main.js) ───────────┐
 │ pasta de dados · leitura e gravação atômica · detecção de conflito · cópias de segurança │
 │ observação da pasta · lembrete do check-in · bandeja · busca de capas (covers.js)       │
+│ diário do Letterboxd pelo feed público (letterboxd.js, canal lb:diary)                  │
 └───────────────────────────────┬─────────────────────────────────────────────────────────┘
                                 │
           <pasta escolhida>/Painel da Vida/dados/*.json  ·  arquivos/
@@ -43,7 +44,7 @@ Cada parte do painel é um arquivo em `dados/`:
 | `tx-AAAA.json` | lançamentos do extrato do ano |
 
 Lançamentos importados guardam o identificador da transação (`fitid`) e, quando o OFX informa, a conta de origem (`acct`, banco/conta); um duplicado só é eliminado sozinho quando os dois coincidem na mesma conta. Pagamentos de fatura no extrato guardam o cartão e a fatura que quitam (`payCard`, `payInv`): reduzem o saldo, mas não entram no gasto quando a fatura tem compras lançadas.
-| `lib.json` | livros, filmes e séries |
+| `lib.json` | livros, filmes e séries; `lbSeen` guarda os registros do Letterboxd já aplicados (até 800) |
 
 Capas e certificados ficam em `arquivos/`, com nomes aleatórios, e são servidos à interface pelo protocolo interno `arquivo://`. As cópias de segurança ficam em `dados/copias/`.
 
@@ -76,6 +77,9 @@ Ao abrir, cada arquivo passa por `hydrate()` em `app/app.js`, que aceita só as 
 
 - Cada tela é uma função em `VIEWS` que devolve HTML. Cliques chamam `ACT[data-act]`, que altera o estado e chama `render()`.
 - Cores, espaçamentos e tipos ficam em variáveis CSS no topo de `app/index.html`, com valores próprios para o tema escuro.
+- Os cartões de algumas páginas ficam em duas colunas sem vãos (`mz()` e `masonry()`): a altura de cada cartão vira um número de linhas de 4 px, recalculado quando ele muda de tamanho. A ordem segue a do código, sem reordenar.
+- Cantos concêntricos: o raio de um bloco dentro de um cartão é o raio do cartão menos o espaçamento interno (`--r-in = --r − --pad`).
+- Letterboxd: `core.settings.lb` guarda o usuário, a sincronização automática (a cada 6 horas) e a última leitura. O processo principal baixa só `letterboxd.com/<usuário>/rss/` e pôsteres de `a.ltrbxd.com`; a interface cruza cada registro com a biblioteca pelo TMDB, pelo endereço do filme ou por título e ano. A exportação em .zip ou .csv do Letterboxd também é aceita.
 - Movimento só em `transform`, `opacity`, cor e sombra; com "reduzir movimento" ativo, as animações viram mudanças de cor e opacidade.
 
 ## Testes
@@ -84,6 +88,7 @@ Ao abrir, cada arquivo passa por `hydrate()` em `app/app.js`, que aceita só as 
 - `npm test` roda todos os testes com o executor do próprio Node (`node --test`):
   - `test/covers.test.js`: busca de capas e pôsteres sem internet, com respostas simuladas de cada serviço, incluindo redirecionamentos, endereços recusados e imagens falsas;
   - `test/main.test.js`: processo principal rodando no Node com um Electron falso e uma pasta temporária: gravação atômica, conflitos (inclusive durante a gravação), limites e chaves aceitas, retratos ao apagar, cópias diárias e de conflito com os seus rodízios, conferência das imagens salvas, protocolo `arquivo://`, canais iguais no `preload.js` e no `main.js` e recusa de chamadas de fora da página do app;
+  - `test/letterboxd.test.js`: leitura do feed do Letterboxd com um feed fictício e erros de rede;
   - `test/app.test.js`: regras da interface carregadas no Node sem navegador: leitura de valores, datas e extratos (OFX e CSV), `hydrate()` e migrações, fatura e parcelas do cartão, duplicados na importação, vínculo dos pagamentos de fatura, repetição mensal pelo dia original, gravação em lote (falha de uma parte, conflito com cópia, mudança de fora durante uma edição, gravação ao sair) e restauração de backup.
 
 O CI roda os dois em todo push e pull request, e o fluxo de publicação roda os dois antes de gerar o instalador.

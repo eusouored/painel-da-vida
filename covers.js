@@ -31,7 +31,7 @@ const API = {
     { url: 'https://graphql.anilist.co', body: JSON.stringify({ query: ANILIST, variables: { q } }) }, justwatch(q, ['MOVIE', 'SHOW'])]
 };
 const API_HOST = /^(www\.googleapis\.com|openlibrary\.org|itunes\.apple\.com|api\.tvmaze\.com|api\.jikan\.moe|v3\.sg\.media-imdb\.com|kitsu\.io|kitsu\.app|graphql\.anilist\.co|apis\.justwatch\.com)$/i;
-const IMG_HOST = /^(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org|archive\.org|ia\d+\.us\.archive\.org|is\d+-ssl\.mzstatic\.com|static\.tvmaze\.com|cdn\.myanimelist\.net|m\.media-amazon\.com|media\.kitsu\.app|media\.kitsu\.io|s4\.anilist\.co|images\.justwatch\.com)$/i;
+const IMG_HOST = /^(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org|archive\.org|ia\d+\.us\.archive\.org|is\d+-ssl\.mzstatic\.com|static\.tvmaze\.com|cdn\.myanimelist\.net|m\.media-amazon\.com|media\.kitsu\.app|media\.kitsu\.io|s4\.anilist\.co|images\.justwatch\.com|a\.ltrbxd\.com)$/i;
 const MAX_JSON = 3e6, MAX_THUMB = 1.5e6, MAX_FULL = 8e6;
 
 function magic(b) {

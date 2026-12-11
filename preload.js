@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('painel', {
   suggestTitles: (q, kind) => ipcRenderer.invoke('cover:suggest', q, kind),
   fetchCover: (full, fallback) => ipcRenderer.invoke('cover:fetch', full, fallback),
   scanImage: bytes => ipcRenderer.invoke('cover:scan', bytes),
+  letterboxdDiary: user => ipcRenderer.invoke('lb:diary', user),
   onChanged: cb => {
     ipcRenderer.removeAllListeners('data:changed');
     ipcRenderer.on('data:changed', (_e, keys) => { if (Array.isArray(keys)) cb(keys.filter(k => typeof k === 'string')); });

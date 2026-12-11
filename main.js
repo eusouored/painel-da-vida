@@ -1,6 +1,7 @@
 'use strict';
 const { app, BrowserWindow, ipcMain, dialog, shell, Tray, Menu, Notification, nativeImage, nativeTheme, protocol, session, net, screen, powerMonitor } = require('electron');
 const covers = require('./covers');
+const letterboxd = require('./letterboxd');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -492,6 +493,14 @@ function registerIpc() {
     const ok = u => typeof u === 'string' && u.length < 2000;
     if (!ok(full) || (fallback != null && !ok(fallback))) return { error: 'bloqueado' };
     try { return await covers.fetchCover(net, full, fallback || ''); } catch (e) { return { error: 'rede' }; }
+  });
+  // Letterboxd: só o feed público do diário, com o nome de usuário informado; uma leitura por vez.
+  let lbBusy = false;
+  handle('lb:diary', async user => {
+    if (typeof user !== 'string' || user.length > 200) return { error: 'usuario' };
+    if (lbBusy) return { error: 'ocupado' };
+    lbBusy = true;
+    try { return await letterboxd.fetchDiary(net, user); } catch (e) { return { error: 'rede' }; } finally { lbBusy = false; }
   });
   handle('cover:scan', async buf => {
     if (!(buf instanceof Uint8Array) || buf.length > 8e6) return { error: 'grande' };
