@@ -87,7 +87,7 @@
     "@electron/fuses": "^1.8.0",
     "electron": "^45.6.1",
     "electron-builder": "^25.1.8",
-    "jszip": "3.10.1",
+    "jszip": "3.10.2",
     "resedit": "^2.0.3"
   }
 }
