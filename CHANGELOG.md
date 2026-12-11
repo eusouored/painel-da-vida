@@ -6,7 +6,16 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
-## [1.4.0] - 2026-12-11
+## [1.4.1] - 2026-12-11
+
+### Corrigido
+- O botão “Conectar” da janela do Letterboxd não fica mais cortado. Botões nunca encolhem abaixo do próprio texto; quem cede espaço é o campo ao lado.
+- Letterboxd: quando o site recusa a leitura automática, a janela diz isso (com o código da resposta) e indica a importação do .zip, em vez de dizer que o perfil não existe.
+- A lista de horas do cartão Sono (Saúde) cabe dentro do cartão e tem fundo sólido.
+- Cartões em duas colunas terminam na mesma linha, sem vão embaixo da coluna mais curta, e não encostam no cartão seguinte em telas estreitas.
+- Campos de data com a mesma altura dos outros; selo de avisos do menu recolhido não cobre mais o ícone; cartões de curso da mesma linha com a mesma altura.
+- Espaços: “R$” e o saldo, o valor de horas e a borda, “Mudar a meta” e o botão ao lado; textos de exemplo que cortavam em Saúde e no humor ficaram mais curtos; o painel do humor tem um só botão de fechar.
+ - 2026-12-11
 
 ### Adicionado
 - Filmes e séries: conexão com o Letterboxd pelo nome de usuário. O diário público é lido a cada 6 horas (ou na hora, pelo botão) e cada filme registrado lá entra como visto, com data e nota. Também dá para importar a exportação do Letterboxd (.zip ou .csv).
@@ -126,7 +135,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.4.0...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.4.1...HEAD
+[1.4.1]: https://github.com/eusouored/painel-da-vida/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0

@@ -113,7 +113,7 @@ function getBytes(net, url, max, hostRe, opt = {}) {
       req.followRedirect();
     });
     req.on('response', res => {
-      if (res.statusCode < 200 || res.statusCode >= 300) { fail(new Error('http')); return; }
+      if (res.statusCode < 200 || res.statusCode >= 300) { const e = new Error('http'); e.status = res.statusCode; fail(e); return; }
       const len = +String(res.headers['content-length'] || 0); if (len > max) { fail(new Error('grande')); return; }
       const chunks = []; let n = 0;
       res.on('data', c => { if (done) return; n += c.length; if (n > max) { fail(new Error('grande')); return; } chunks.push(c); });

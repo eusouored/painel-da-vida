@@ -61,9 +61,13 @@ async function fetchDiary(net, raw, opt = {}) {
   if (!user) return { error: 'usuario' };
   let b;
   try { b = await (opt.get || getBytes)(net, `https://letterboxd.com/${user}/rss/`, MAX_RSS, HOST, { timeout: 20000 }); }
-  catch (e) { return { error: e.message === 'http' ? 'perfil' : e.message === 'tempo' ? 'tempo' : 'rede' }; }
+  catch (e) {
+    // 404: perfil inexistente ou privado. Outros códigos (403, 429, 503): o site recusou a leitura automática.
+    if (e.message === 'http') return { error: e.status === 404 ? 'perfil' : 'recusado', status: e.status || 0 };
+    return { error: e.message === 'tempo' ? 'tempo' : 'rede' };
+  }
   const text = b.toString('utf8');
-  if (!/<rss\b/i.test(text)) return { error: 'perfil' };
+  if (!/<rss\b/i.test(text)) return { error: 'recusado', status: 200 };
   return { user, items: parseRss(text) };
 }
 

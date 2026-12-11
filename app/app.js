@@ -169,7 +169,7 @@ function hydrate(raw){const d=defaults(),isDate=v=>/^\d{4}-\d\d-\d\d$/.test(Stri
   F.budget=obj(F.budget);F.budget.limits=obj(F.budget.limits);F.reviews=obj(F.reviews);if(F.bizOn===undefined)F.bizOn=F.biz===true||!!(F.biz&&typeof F.biz==='object'&&Object.keys(F.biz).length);F.biz=obj(F.biz);fixNums(F.biz,['balance','limit'])}
  for(const x of d.lib.books.concat(d.lib.media)){if(x.asset&&!/^[\w.-]{1,80}$/.test(String(x.asset)))delete x.asset;if(x.img&&!/^data:image\/(jpeg|png|webp);base64,/.test(String(x.img)))delete x.img}
  for(const c of d.edu.courses)if(c.cert&&(typeof c.cert!=='object'||!/^[\w.-]{1,80}$/.test(String(c.cert.asset||''))))delete c.cert;
- {const L=d.core.settings.lb,o=L&&typeof L==='object'&&!Array.isArray(L)?L:{};d.core.settings.lb={user:typeof o.user==='string'?o.user.slice(0,60):'',auto:o.auto===true,at:typeof o.at==='string'&&!isNaN(Date.parse(o.at))?o.at:'',...(typeof o.err==='string'?{err:o.err}:{})};
+ {const L=d.core.settings.lb,o=L&&typeof L==='object'&&!Array.isArray(L)?L:{};d.core.settings.lb={user:typeof o.user==='string'?o.user.slice(0,60):'',auto:o.auto===true,at:typeof o.at==='string'&&!isNaN(Date.parse(o.at))?o.at:'',...(typeof o.err==='string'?{err:o.err}:{}),...(Number.isInteger(o.code)&&o.code>99&&o.code<600?{code:o.code}:{})};
   d.lib.lbSeen=Array.isArray(d.lib.lbSeen)?d.lib.lbSeen.filter(x=>typeof x==='string').slice(-800):[]}
  if(!d.core.settings.appGeneric){const h=d.core.habits.find(x=>x.id==='duolingo'&&x.name==='Duolingo');if(h)h.name='Prática de idioma (app)';d.core.settings.appGeneric=true}
  delete d.core.career;
@@ -629,8 +629,8 @@ function moodLog(d,dt){const L=moodsOf(d);if(!L.length)return `<p class="mlog-em
  const hint=selI>-1?moodHint(L[selI],selI,dt):'';
  const editor=openI>-1?(()=>{const e=L[openI];return `<div class="mood-ed" data-mood-editor="${openI}" data-date="${dt}">
   <div class="mood-ed-top"><div class="mood-ed-id">${face(e.v)}<select class="mlog-v" data-moodv="${openI}" data-date="${dt}" aria-label="Alterar humor deste momento">${[1,2,3,4,5].map(v=>`<option value="${v}"${e.v===v?' selected':''}>${MOODS[v]}</option>`).join('')}</select><input type="text" inputmode="numeric" maxlength="5" placeholder="sem hora" class="mlog-t" value="${esc(e.t||'')}" data-moodt="${openI}" data-date="${dt}" aria-label="Horário do registro ${MOODS[e.v]}"></div>
-   <div style="display:flex;align-items:center;gap:4px"><button type="button" class="btn-clean sm" data-act="mood-close">Fechar</button><button type="button" class="ib sm ghost" data-act="mood-close" title="Recolher" aria-label="Recolher nota">${XI}</button></div></div>
-  <form class="mood-ed-form" data-form="mood-note" data-i="${openI}" data-date="${dt}"><input id="mood-note-open" type="text" maxlength="240" placeholder="Escreva o que aconteceu nesse momento..." class="in-clean sm" value="${esc(e.note||'')}" data-moodn="${openI}" data-date="${dt}" aria-label="Nota do humor${e.t?' das '+e.t:''}"><button type="submit" class="btn-clean sm">Guardar</button></form>
+   <div style="display:flex;align-items:center;gap:4px"><button type="button" class="ib sm ghost" data-act="mood-close" title="Recolher" aria-label="Recolher nota">${XI}</button></div></div>
+  <form class="mood-ed-form" data-form="mood-note" data-i="${openI}" data-date="${dt}"><input id="mood-note-open" type="text" maxlength="240" placeholder="O que aconteceu agora?" class="in-clean sm" value="${esc(e.note||'')}" data-moodn="${openI}" data-date="${dt}" aria-label="Nota do humor${e.t?' das '+e.t:''}"><button type="submit" class="btn-clean sm">Guardar</button></form>
   <div class="mood-ed-foot"><span class="muted">Nota individual deste momento</span><button type="button" class="linkish crit-link" data-act="mood-del" data-i="${openI}" data-date="${dt}">Excluir este registro</button></div></div>`})():'';
  return `<div class="stack" style="gap:10px">${pills}<div data-mood-hint${hint?'':' hidden'}>${hint}</div>${editor}</div>`}
 const face=v=>`<svg class="face" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="eye" cx="9" cy="10" r="1.1"/><circle class="eye" cx="15" cy="10" r="1.1"/><path d="${MOOD_FACE[v]||MOOD_FACE[3]}"/></svg>`;
@@ -1293,7 +1293,7 @@ VIEWS.saude=()=>{const S=D.core.settings,t=today(),rd=refDay(),goal=+S.sleepGoal
    return `<div class="pv-softbox"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="linkish" data-act="edit-habit" data-id="${h.id}">${esc(h.name)}</button><span class="pv-badge">${h.per==='semana'&&+h.goal?`${wkCnt} de ${h.goal} na semana`:`${wkCnt} ${wkCnt===1?'dia':'dias'} nesta semana`}</span>${st>=2?`<span style="font-size:0.75rem;font-weight:550;color:var(--acc)">${st} dias seguidos</span>`:''}</div><button type="button" class="btn-act${on?' on':''}" data-act="toggle-habit" data-h="${h.id}" data-date="${t}">${on?CHECK+'Feito hoje':'Marcar hoje'}</button></div>
     <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${wkDays.map(d=>{const fu=d>t,fl=habitDone(h,d);return `<button type="button" data-act="toggle-habit" data-h="${h.id}" data-date="${d}" aria-label="${esc(h.name)}, ${esc(fmtDate(d))}" aria-pressed="${fl}" ${fu?'disabled':''} style="border:0;border-radius:8px;padding:6px 0;font-size:0.75rem;font-weight:500;background:${fl?'var(--acc)':'var(--surface)'};color:${fl?'var(--acc-ink)':'var(--muted)'};${d===t&&!fl?'box-shadow:inset 0 0 0 1.5px var(--acc)':''}">${esc(wdShort(d))}</button>`}).join('')}</div></div>`}).join('')}</div>`
    :'<p class="empty">Nenhum hábito corporal ativo no momento.</p>'}</section>`;
- return `<div class="pv-page">${pageHead('saude','Sono, rotina do corpo, metas e agenda de cuidados.')}${mz(sleepCard,goalsBlock('saude'),stepsBlock('saude','Consultas, exames e cuidados','Novo exame, consulta ou receita...'),bodyCard)}</div>`};
+ return `<div class="pv-page">${pageHead('saude','Sono, rotina do corpo, metas e agenda de cuidados.')}${mz(sleepCard,goalsBlock('saude'),stepsBlock('saude','Consultas, exames e cuidados','Consulta ou exame...'),bodyCard)}</div>`};
 
 /* ---------- Leituras ---------- */
 /* Leitura de hoje: o mesmo registro do hábito "Páginas lidas" do check-in. */
@@ -1422,10 +1422,24 @@ document.addEventListener('focusout',e=>{const box=$('#msug');if(!box||box.hidde
 document.addEventListener('click',e=>{if(pdragJust&&e.target.closest&&e.target.closest('.plist')){e.preventDefault();e.stopPropagation()}},true);
 // Duas colunas sem vãos: cada cartão ocupa as linhas da sua altura e entra na coluna mais curta (.masonry).
 // Em telas estreitas vira uma coluna só, na ordem do código. A altura é medida de novo quando o cartão muda.
-const MRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{for(const e of es)spanOf(e.target)}):null;
-function spanOf(el){const g=el.parentElement;if(!g||!g.classList.contains('masonry'))return;if(getComputedStyle(g).display!=='grid'){el.style.removeProperty('--span');return}
- const v=String(Math.ceil((el.getBoundingClientRect().height+16)/4));if(el.style.getPropertyValue('--span')!==v)el.style.setProperty('--span',v)}
-function masonry(){for(const g of document.querySelectorAll('#main .masonry'))for(const it of g.children){spanOf(it);if(MRO)MRO.observe(it)}}
+// Duas colunas sem vãos: cada cartão vai para a coluna mais curta naquele momento, na ordem do código.
+// A altura vira um número de linhas de 4 px; muda quando o cartão muda de tamanho.
+let mzRaf=0;const mzLater=()=>{if(mzRaf)return;mzRaf=requestAnimationFrame(()=>{mzRaf=0;masonry(true)})};
+const MRO=typeof ResizeObserver!=='undefined'?new ResizeObserver(es=>{if(es.some(e=>Math.abs(e.target.getBoundingClientRect().height-(e.target._mzH??-9))>0.5))mzLater()}):null;
+function mzLay(g){const grid=getComputedStyle(g).display==='grid',els=[...g.children];
+ for(const el of els){el.style.removeProperty('align-self');if(!grid){el.style.removeProperty('--span');el.style.removeProperty('grid-column');el.style.removeProperty('grid-row-start')}}
+ if(!grid||!els.length)return;
+ const sp=els.map(el=>Math.ceil((el.getBoundingClientRect().height+16)/4));
+ // Divide os cartões entre as duas colunas com a menor diferença de altura (até 10 cartões: testa todas as
+ // divisões; acima disso, coluna mais curta). O primeiro fica à esquerda e cada coluna mantém a ordem do código.
+ let best=null;
+ if(els.length<=10){for(let m=0;m<1<<(els.length-1);m++){const h=[0,0];sp.forEach((v,i)=>{h[i&&(m>>(i-1))&1]+=v});const d=Math.abs(h[0]-h[1]);if(!best||d<best.d)best={d,m}}}
+ const col=i=>best?(i&&(best.m>>(i-1))&1):null,h=[0,0],last=[null,null];
+ els.forEach((el,i)=>{const c=best?col(i):(h[1]<h[0]?1:0);el.style.setProperty('--span',String(sp[i]));el.style.gridColumn=String(c+1);el.style.gridRowStart=String(h[c]+1);h[c]+=sp[i];last[c]=[el,i]});
+ // O último cartão da coluna mais curta desce até o fim da outra, para as duas terminarem na mesma linha.
+ const s=h[0]<h[1]?0:1;if(last[s]&&h[0]!==h[1]){const[el,i]=last[s];el.style.setProperty('--span',String(sp[i]+Math.abs(h[0]-h[1])));el.style.alignSelf='stretch'}
+ for(const el of els)el._mzH=el.getBoundingClientRect().height}
+function masonry(again){for(const g of document.querySelectorAll('#main .masonry')){mzLay(g);if(MRO&&!again)for(const it of g.children)MRO.observe(it)}}
 const mz=(...xs)=>`<div class="masonry">${xs.filter(Boolean).join('')}</div>`;
 function render(){const mainEl=$('#main');
  document.body.classList.toggle('bare',store.mode==='setup'||store.mode==='missing');
@@ -1757,13 +1771,13 @@ function lbImportCsv(files){let seen=0,want=0,rated=0;const isD=v=>/^\d{4}-\d\d-
   const m={id:uid(),title:t.slice(0,200),kind:'filme',status:'quero',rating:0,notes:''};if(+r.Year)m.year=+r.Year;if(r['Letterboxd URI'])m.lbUri=r['Letterboxd URI'].slice(0,80);D.lib.media.push(m);want++}
  return{seen,want,rated}}
 const lbCfg=()=>D.core.settings.lb;
-const LB_ERR={usuario:'Esse não parece um nome de usuário do Letterboxd.',perfil:'Não encontrei esse perfil no Letterboxd. Confira o nome e se o perfil está público.',tempo:'O Letterboxd demorou para responder. Tente de novo daqui a pouco.',rede:'Sem conexão com o Letterboxd agora. Tento de novo mais tarde.',ocupado:'Já estou lendo o Letterboxd.'};
+const LB_ERR={usuario:'Esse não parece um nome de usuário do Letterboxd.',perfil:'Não encontrei esse perfil no Letterboxd. Confira o nome e se o perfil está público.',tempo:'O Letterboxd demorou para responder. Tente de novo daqui a pouco.',rede:'Sem conexão com o Letterboxd agora. Tento de novo mais tarde.',ocupado:'Já estou lendo o Letterboxd.',recusado:'O Letterboxd recusou a leitura automática do diário agora. Use “Importar exportação (.zip)” logo abaixo para trazer seus filmes.'};
 async function lbSync(manual){const L=lbCfg();if(!store.desktop||!store.desktop.letterboxdDiary||!L.user||ui.lbBusy)return;
  ui.lbBusy=true;if(manual){if(modalFn)drawModal();render()}
  let r=null;try{r=await store.desktop.letterboxdDiary(L.user)}catch(e){r={error:'rede'}}
  ui.lbBusy=false;L.at=new Date().toISOString();
- if(!r||r.error){L.err=(r&&r.error)||'rede';touch('core');if(modalFn)drawModal();render();if(manual)toast(LB_ERR[L.err]||LB_ERR.rede);return}
- delete L.err;const res=lbApply(r.items);touch('core');if(res.added||res.updated)touch('lib');if(modalFn)drawModal();render();
+ if(!r||r.error){L.err=(r&&r.error)||'rede';if(r&&r.status)L.code=r.status;else delete L.code;touch('core');if(modalFn)drawModal();render();if(manual)toast(LB_ERR[L.err]||LB_ERR.rede);return}
+ delete L.err;delete L.code;const res=lbApply(r.items);touch('core');if(res.added||res.updated)touch('lib');if(modalFn)drawModal();render();
  if(manual||res.added)toast(res.added||res.updated?`Letterboxd: ${plu(res.added,'filme novo','filmes novos')} e ${plu(res.updated,'atualizado','atualizados')}.`:'Letterboxd: nada novo no seu diário.');
  lbPosters(res.posters)}
 // Pôsteres dos filmes trazidos do feed: um por vez, pelo mesmo caminho conferido das capas.
@@ -1784,9 +1798,9 @@ function lbModal(){const L=lbCfg(),dk=!!(store.desktop&&store.desktop.letterboxd
  const when=last?`${fmtDate(iso(last))}, ${pad(last.getHours())}:${pad(last.getMinutes())}`:'';
  return `<h2 style="margin:0">Letterboxd</h2>
  <p class="pv-card-sub">Traz para cá os filmes do seu diário no Letterboxd, com a data e a nota. Só lê o perfil público: o painel nunca pede sua senha e não muda nada no Letterboxd.</p>
- ${dk?`<label class="fld"><span>Seu nome de usuário</span><div style="display:flex;gap:8px"><input class="in" id="lb-user" value="${esc(L.user||'')}" placeholder="Ex.: seunome ou letterboxd.com/seunome" autocomplete="off" spellcheck="false"><button type="button" class="btn primary" data-act="lb-save" ${ui.lbBusy?'disabled':''}>${L.user?'Salvar e buscar':'Conectar'}</button></div></label>
+ ${dk?`<label class="fld"><span>Seu nome de usuário</span><div class="in-row"><input class="in" id="lb-user" value="${esc(L.user||'')}" placeholder="Ex.: seunome ou letterboxd.com/seunome" autocomplete="off" spellcheck="false"><button type="button" class="btn primary" data-act="lb-save" ${ui.lbBusy?'disabled':''}>${L.user?'Salvar e buscar':'Conectar'}</button></div></label>
  ${L.user?`<div class="switch"><span>Atualizar sozinho<small>Confere o diário a cada 6 horas enquanto o painel estiver aberto.</small></span><button type="button" class="sw ${L.auto?'on':''}" data-act="lb-auto" aria-pressed="${!!L.auto}" aria-label="Atualizar sozinho"></button></div>
- <p class="formula" role="status">${ui.lbBusy?'Lendo o seu diário…':L.err?esc(LB_ERR[L.err]||LB_ERR.rede):when?`Última leitura: ${esc(when)}.`:'Ainda não li o seu diário.'}</p>`:''}`
+ <p class="formula" role="status">${ui.lbBusy?'Lendo o seu diário…':L.err?esc((LB_ERR[L.err]||LB_ERR.rede)+(L.code?` (resposta ${L.code} do site)`:'')):when?`Última leitura: ${esc(when)}.`:'Ainda não li o seu diário.'}</p>`:''}`
  :'<p class="formula">A leitura automática do diário funciona no app para computador. Aqui dá para importar a exportação de dados.</p>'}
  <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px"><strong style="font-size:0.875rem">Histórico completo e lista “quero ver”</strong><span class="formula">No Letterboxd, abra Configurações › Dados › Exportar seus dados e escolha aqui o arquivo .zip que ele baixar. Filmes que já estão no painel não se repetem.</span><div class="chips"><button type="button" class="btn-clean sm" data-act="lb-import">Importar exportação (.zip)</button></div></div>
  <div class="m-foot">${L.user?'<button type="button" class="btn ghost" data-act="lb-off">Desconectar</button>':''}<span class="sp"></span>${L.user&&dk?`<button type="button" class="btn" data-act="lb-sync" ${ui.lbBusy?'disabled':''}>${ui.lbBusy?'Lendo…':'Buscar agora'}</button>`:''}<button type="button" class="btn primary" data-act="close-modal">Pronto</button></div>`}
@@ -2332,8 +2346,11 @@ Object.assign(ACT,{
  skip(){const h=$('#main h1')||$('#main');if(h){h.setAttribute('tabindex','-1');h.focus()}},
 });
 // A lista do horário abre para baixo; se a janela for baixa e faltar espaço embaixo, abre para cima ou encolhe.
-const fitPop=()=>{const p=$('.tpop');if(!p)return;const seg=p.parentElement.getBoundingClientRect(),below=innerHeight-seg.bottom-14,above=seg.top-14,h=p.scrollHeight;
- if(below<Math.min(h,180)&&above>below){p.classList.add('up');p.style.maxHeight=Math.max(120,Math.min(236,above))+'px'}else p.style.maxHeight=Math.max(120,Math.min(236,below))+'px'};
+// A lista de horas cabe no espaço visível: a janela e qualquer cartão que corta o que passa dele (o destaque verde).
+const fitPop=()=>{const p=$('.tpop');if(!p)return;const seg=p.parentElement.getBoundingClientRect();let top=0,bot=innerHeight;
+ for(let a=p.parentElement.parentElement;a&&a!==document.body;a=a.parentElement){if(getComputedStyle(a).overflowY!=='visible'||getComputedStyle(a).overflowX!=='visible'){const r=a.getBoundingClientRect();top=Math.max(top,r.top);bot=Math.min(bot,r.bottom)}}
+ const below=bot-seg.bottom-14,above=seg.top-top-14,h=p.scrollHeight;
+ if(below<Math.min(h,180)&&above>below){p.classList.add('up');p.style.maxHeight=Math.max(96,Math.min(236,above))+'px'}else p.style.maxHeight=Math.max(96,Math.min(236,below))+'px'};
 const focusOpt=()=>{fitPop();const o=$('.tpop .opt.on')||$('.tpop .opt.hint')||$('.tpop .opt');if(!o)return;const l=o.parentElement;l.scrollTop=o.offsetTop-l.clientHeight/2+o.offsetHeight/2;o.focus({preventScroll:true})};
 // Só fecha a janela pelo fundo escuro quando o clique começa e termina nele. Arrastar para selecionar um texto
 // e soltar o mouse fora da janela não fecha mais nada.

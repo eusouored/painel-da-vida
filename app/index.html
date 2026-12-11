@@ -673,7 +673,7 @@ p,li{text-wrap:pretty}h2,h3{text-wrap:balance}
   .nav{align-items:center}
   .nav a{width:46px;height:42px;padding:0;justify-content:center;position:relative}
   .nav .ni{display:block}.nav .nl{display:none}
-  .nav a .cnt{position:absolute;top:-3px;right:-5px;font-size:0.75rem;margin:0;padding:0 5px;box-shadow:0 0 0 2px var(--side)}
+  .nav a .cnt{position:absolute;top:1px;left:calc(50% + 7px);right:auto;font-size:0.6875rem;line-height:15px;min-width:15px;text-align:center;margin:0;padding:0 4px;box-shadow:0 0 0 2px var(--side)}
   .side{gap:10px}.nav a{height:38px}
   .side-foot{align-items:center;width:100%}
   .yr{flex-direction:column;padding:2px;width:46px;gap:0}.yr b{font-size:0.75rem}.yr button{height:22px}
@@ -1518,6 +1518,19 @@ textarea,textarea.in,textarea.in-clean{resize:vertical;box-sizing:border-box;wid
 .pv-pair{border-radius:var(--r)}
 .modal{padding:22px}
 @media (prefers-reduced-motion:reduce){:root{--spring:var(--ease)}}
+/* Botões não encolhem abaixo do próprio texto (com overflow:hidden o encolhimento cortava o rótulo); quem cede espaço é o campo */
+.btn{flex-shrink:0}
+.in-row{display:flex;gap:8px;align-items:center}.in-row>.in,.in-row>.in-clean{flex:1 1 auto;min-width:0;width:auto}
+/* Revisão das janelas e páginas (testes de 11/12) */
+@media (max-width:1180px){.view>.masonry{margin-bottom:16px!important}}
+.in[type=date],.in[type=time],.in[type=month],.in-clean[type=date]{height:calc(1.5em + 18px)}
+.chip.on:focus-visible{border-color:transparent}
+.fh-balw{gap:6px}
+.step input{padding:2px 4px}
+.t-acts .linkish{margin-left:8px}
+.kanban.kc1 .kcol{align-items:stretch}.kanban.kc1 .kcol>.kcol-h{grid-column:1/-1}
+.hero .tpop{background:#0a5443;border-color:rgba(255,255,255,.18)}
+[data-theme=dark] .hero .tpop{background:#08483a}
 </style>
 </head>
 <body>

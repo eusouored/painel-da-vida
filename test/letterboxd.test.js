@@ -35,6 +35,9 @@ test('busca: só letterboxd.com, e erros viram mensagens conhecidas', async () =
   assert.ok(asked.host.test('letterboxd.com') && !asked.host.test('evil.com'));
   assert.equal(ok.items.length, 2);
   assert.deepEqual(await lb.fetchDiary(null, 'a b'), { error: 'usuario' });
-  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: async () => { throw new Error('http'); } }), { error: 'perfil' });
-  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: async () => Buffer.from('<html>oi</html>') }), { error: 'perfil' });
+  const http = st => async () => { const e = new Error('http'); e.status = st; throw e; };
+  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: http(404) }), { error: 'perfil', status: 404 });
+  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: http(403) }), { error: 'recusado', status: 403 });
+  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: async () => Buffer.from('<html>Just a moment...</html>') }), { error: 'recusado', status: 200 });
+  assert.deepEqual(await lb.fetchDiary(null, 'x1', { get: async () => { throw new Error('tempo'); } }), { error: 'tempo' });
 });
