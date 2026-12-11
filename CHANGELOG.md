@@ -6,6 +6,11 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.4.2] - 2026-12-11
+
+### Alterado
+- Cartões, pares de cartões, avisos e blocos recolhíveis perdem o contorno fino (bem visível no tema escuro); eles se separam do fundo pela cor e pela sombra.
+
 ## [1.4.1] - 2026-12-11
 
 ### Corrigido
@@ -135,7 +140,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.4.1...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.4.2...HEAD
+[1.4.2]: https://github.com/eusouored/painel-da-vida/compare/v1.4.1...v1.4.2
 [1.4.1]: https://github.com/eusouored/painel-da-vida/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1

@@ -1,7 +1,7 @@
 {
   "name": "painel-da-vida",
   "productName": "Painel da Vida",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "Painel pessoal para Windows: hábitos, sono, humor, estudos, trabalho, finanças, leituras, filmes e séries, com os dados numa pasta sua.",
   "keywords": [
     "electron",

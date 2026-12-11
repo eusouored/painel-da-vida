@@ -1531,6 +1531,9 @@ textarea,textarea.in,textarea.in-clean{resize:vertical;box-sizing:border-box;wid
 .kanban.kc1 .kcol{align-items:stretch}.kanban.kc1 .kcol>.kcol-h{grid-column:1/-1}
 .hero .tpop{background:#0a5443;border-color:rgba(255,255,255,.18)}
 [data-theme=dark] .hero .tpop{background:#08483a}
+/* Sem contorno nas superfícies: cartões, pares, avisos e blocos recolhíveis se separam pelo fundo e pela sombra */
+:is(.card,.pv-card,.alert,.fin-fold):not(.pv-pair>*){border-color:transparent!important}
+.pv-pair{box-shadow:var(--shadow)!important}
 </style>
 </head>
 <body>
