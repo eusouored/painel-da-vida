@@ -534,13 +534,22 @@ test('janela de importação mostra duplicados confirmados, possíveis duplicado
     { id: 'p1', date: '2026-02-20', desc: 'Loja', amount: -500, cat: 'Compras', card: 'nu', inv: '2026-03' }]);
   pv('ui').imp = imp([{ date: '2026-03-02', desc: 'Padaria', amount: -10, fitid: 'F1' }, { date: '2026-03-04', desc: 'Café', amount: -8 },
     { date: '2026-03-10', desc: 'PAGAMENTO DE FATURA', amount: -500 }, { date: '2026-03-12', desc: 'PAGAMENTO FATURA', amount: -42 }]);
-  const html = pv('importModal')();
+  // Em etapas: arquivo, duplicados, pagamentos e contas, confirmação.
+  const step = n => { pv('ui').imp.step = n; return pv('importModal')(); };
+  let html = step(0);
   assert.match(html, /1 lançamento já estava no painel com o mesmo identificador/);
+  assert.match(html, /aria-current="step"><span>1<\/span>Arquivo/);
+  assert.match(html, /data-act="imp-step" data-d="1">Continuar/);
+  html = step(1);
   assert.match(html, /Possíveis duplicados \(1\)/);
   assert.match(html, /data-imp-dup="1" checked/);
+  html = step(2);
   assert.match(html, /paga a fatura do Nubank de/);
   assert.match(html, /1 pagamento de fatura ficou sem cartão identificado/);
+  html = step(3);
   assert.match(html, /Importar 3 lançamentos/);
+  assert.match(html, /Vão entrar <b>3 lançamentos<\/b>/);
+  assert.equal(step(9), html);
 });
 
 test('expediente com pausa: o tempo parado não conta e vira o campo Pausas do lançamento', () => {
@@ -583,4 +592,19 @@ test('encerrar durante a pausa termina o expediente na hora em que a pausa come�
   pv("ui.draft.brk='abc'"); pv("ACT['save-entry']()"); assert.equal(plain(pv('D.work.entries')).length, 0);
   pv("ui.draft.brk='1h30'"); pv("ACT['save-entry']()");
   assert.equal(plain(pv('D.work.entries[0]')).min, 90);
+});
+
+test('cruzamento com as simulações: estorno, data no fim da compra e critério do check-in', () => {
+  const { pv } = loadApp('2026-03-20T12:00:00');
+  pv('hydrate')({ fin: { cards: [{ id: 'nu', name: 'Nubank', closeDay: 3, dueDay: 10 }] }, 'tx-2026': { items: [
+    { id: 'a', date: '2026-03-05', desc: 'Loja', amount: -200, cat: 'Compras', card: 'nu', inv: '2026-03' },
+    { id: 'b', date: '2026-03-07', desc: 'Estorno Loja', amount: 50, cat: 'Compras', card: 'nu', inv: '2026-03' }] } });
+  assert.equal(plain(pv("spendOf('2026-03')")).cats.Compras, 150);
+  const I = pv('parseInst');
+  assert.equal(I('COMPRA 05/11', true), null);
+  assert.deepEqual(plain(I('Loja Xyz 05/11', true)), { n: 5, of: 11 });
+  assert.deepEqual(plain(I('Parcela 3/10', false)), { n: 3, of: 10 });
+  const C = pv('checkinDone');
+  assert.equal(C(undefined), false); assert.equal(C({ h: {} }), false);
+  assert.equal(C({ h: { treino: 1 } }), true); assert.equal(C({ note: ' ok ', h: {} }), true); assert.equal(C({ mood: 4 }), true);
 });

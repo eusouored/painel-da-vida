@@ -6,6 +6,22 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.2] - 2026-12-12
+
+Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conexão com o Letterboxd) foram retiradas; desta linha entram só as partes abaixo.
+
+### Adicionado
+- Importação de extrato em etapas: arquivo e resumo, possíveis duplicados, pagamentos e contas, e confirmação. As etapas sem nada para decidir são puladas.
+
+### Alterado
+- Hoje: o topo da página ganha fundo verde com o sol do Painel ao fundo.
+- Caixas de texto só esticam para baixo, dentro da largura do cartão, entre uma altura mínima e uma máxima.
+
+### Corrigido
+- O aviso “Você ainda não fez o check-in” usa o mesmo critério do lembrete do Windows: humor, sono, nota ou algum hábito marcado.
+- Estornos no cartão abatem o gasto da categoria no orçamento em vez de serem ignorados.
+- Uma compra no cartão com data no fim da descrição (por exemplo “compra 05/11”) não é mais lida como parcela 5 de 11.
+
 ## [1.3.1] - 2026-12-06
 
 ### Adicionado
@@ -102,7 +118,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0

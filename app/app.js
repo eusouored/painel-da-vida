@@ -277,6 +277,8 @@ function dayMut(date){const k='log-'+date.slice(0,4);if(!D[k])D[k]={days:{}};con
 const habit=id=>byId(D.core.habits,id);
 function hval(h,date){const d=dayGet(date);const v=d&&d.h?d.h[h.id]:0;return h.type==='check'?(v?1:0):(+v||0)}
 function sleepH(d){if(!d||!d.sleepStart||!d.sleepEnd)return null;const[a,b]=d.sleepStart.split(':').map(Number),[c,e]=d.sleepEnd.split(':').map(Number);if([a,b,c,e].some(x=>!isFinite(x)))return null;let m=(c*60+e)-(a*60+b);if(m<0)m+=1440;if(m===0||m>16*60)return null;return m/60}
+// Check-in feito: humor, sono, nota ou algum hábito registrado. É o mesmo critério do lembrete do Windows (main.js).
+const checkinDone=d=>!!(d&&(d.mood||d.sleepEnd||(d.note&&String(d.note).trim())||(d.h&&Object.keys(d.h).length)));
 const sleepOdd=d=>!!(d&&d.sleepStart&&d.sleepEnd&&sleepH(d)==null);
 function streak(h,end){const t=end||today(),B=+h.base?(h.baseThrough||''):'';let d=hval(h,t)?t:addDays(t,-1),n=0;
  while(n<5000){if(B&&d<=B){n+=+h.base;break}if(!hval(h,d))break;n++;d=addDays(d,-1)}
@@ -363,7 +365,7 @@ function activeIn(x,m){if(x.since&&x.since.slice(0,7)>m)return false;if(x.until&
 const amtIn=(x,m)=>{const o=x.amt&&x.amt[m];if(o!=null&&o!==''&&isFinite(+o))return +o;return x.freq==='anual'?f2((+x.amount||0)/clamp(Math.round(+x.parts||1),1,12)):+x.amount||0};
 const dueN=(day,m)=>+day?Math.min(+day,dimOf(m)):0;
 // "Parcela 3/10", "PARC 03/10" e, em faturas, "03/10" no fim da descrição.
-function parseInst(desc,card){const s=String(desc||'');let m=s.match(/parc(?:ela)?\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})(?!\d)/i);if(!m&&card)m=s.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})\s*$/);
+function parseInst(desc,card){const s=String(desc||'');let m=s.match(/parc(?:ela)?\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})(?!\d)/i);if(!m&&card&&!/(?:compra|em|dia|data|de)\s+\d{1,2}\/\d{1,2}\s*$/i.test(s))m=s.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})\s*$/);
  if(!m)return null;const n=+m[1],of=+m[2];return n>=1&&of>=2&&of<=72&&n<=of?{n,of}:null}
 const txMonth=x=>x.inv||x.date.slice(0,7);
 const isPJ=x=>x.acc==='pj';
@@ -403,7 +405,7 @@ const recvOf=m=>D.fin.recv.filter(r=>r.date?r.date.slice(0,7)===m||(m===curM()&&
 const cardHasDetail=(card,inv)=>(txOfMonth(inv)||[]).some(t=>t.card===card);
 const linkedPay=x=>!x.card&&x.payCard&&/^\d{4}-\d{2}$/.test(x.payInv||'')&&byId(D.fin.cards,x.payCard)?x:null;
 function spendOf(m,acc='pf'){const L=txOfMonth(m).filter(x=>acc==='pj'?isPJ(x):!isPJ(x)),cardsWithTx=new Set(L.filter(x=>x.card).map(x=>x.card)),cats={};let inc=0,saved=0,fat=0;
- for(const x of L){if(x.amount>0){if(x.cat!=='Pagamento de fatura'&&x.cat!=='Transferências'&&!x.card)inc+=x.amount;continue}
+ for(const x of L){if(x.amount>0){if(x.card&&x.cat!=='Pagamento de fatura'&&x.cat!=='Transferências'){cats[x.cat]=(cats[x.cat]||0)-x.amount;continue}if(x.cat!=='Pagamento de fatura'&&x.cat!=='Transferências'&&!x.card)inc+=x.amount;continue}
   const v=-x.amount;if(x.cat==='Investimentos'){saved+=v;continue}if(x.cat==='Transferências'||x.cat==='Renda')continue;
   if(x.cat==='Pagamento de fatura'){const lk=linkedPay(x);if(lk?cardHasDetail(lk.payCard,lk.payInv):cardsWithTx.size)continue;fat+=v;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+v;continue}
   cats[x.cat]=(cats[x.cat]||0)+v}
@@ -411,7 +413,7 @@ function spendOf(m,acc='pf'){const L=txOfMonth(m).filter(x=>acc==='pj'?isPJ(x):!
  if(acc==='pf')for(const b of monthBills(m)){if(!b.paid||(b.o.paid||{})[m]!==true||!b.amount)continue;
   if(b.src==='card'){if(cardsWithTx.has(b.id)||fat>0||allTx().some(x=>{const lk=linkedPay(x);return lk&&lk.payCard===b.id&&lk.payInv===m}))continue;cats['Fatura do cartão (sem detalhes)']=(cats['Fatura do cartão (sem detalhes)']||0)+b.amount;continue}
   if(L.some(x=>x.amount<0&&x.cat===b.cat&&Math.abs(-x.amount-b.amount)<=Math.max(1,b.amount*.01)))continue;cats[b.cat]=(cats[b.cat]||0)+b.amount}
- for(const c in cats)cats[c]=f2(cats[c]);
+ for(const c in cats){cats[c]=f2(cats[c]);if(cats[c]<=0)delete cats[c]}
  const spent=sum(Object.values(cats));return{cats,spent:f2(spent),inc:f2(inc),saved:f2(saved),n:L.length}}
 // Custo de vida: média dos gastos dos 3 últimos meses fechados; sem extrato, a soma das contas fixas.
 function lifeCost(){const F=D.fin;if(+F.costOverride>0)return{v:+F.costOverride,src:'manual'};const cm=curM(),ms=[1,2,3].map(k=>addMonths(cm,-k)).filter(m=>spendOf(m).n);
@@ -535,7 +537,7 @@ function alerts(){const A=[],S=D.core.settings,t=today(),add=(lv,p,txt)=>A.push(
   if(n<0)add('crit','trabalho',`O prazo do projeto “${nm}” venceu há ${n===-1?'1 dia':-n+' dias'}.`);else if(n<=3)add('warn','trabalho',`${n===0?'Hoje é a entrega':n===1?'Amanhã é a entrega':'Faltam '+n+' dias para a entrega'} do projeto “${nm}”.`)}
  for(const h of activeHabits()){if(h.type!=='check')continue;const st=streak(h);if(st>=3&&!hval(h,t))add('info',h.pillar,`Sua sequência de ${st} dias em “${h.name}” depende de hoje.`)}
  if(sleepOdd(dT))add('warn','saude','Os horários de sono de hoje parecem errados. Confira “Dormi às” e “Acordei às”.');
- if(!dT||(!dT.mood&&!dT.sleepEnd))add('info','geral','Você ainda não fez o check-in de hoje.');
+ if(!checkinDone(dT))add('info','geral','Você ainda não fez o check-in de hoje.');
  const lb=S.lastBackup;if(lb&&daysBetween(lb,t)>30)add('info','ajustes',`Seu último backup foi há ${daysBetween(lb,t)} dias.`);
  const o={crit:0,warn:1,info:2};return A.filter(x=>x.p==='ajustes'||x.p==='geral'||byId(PILLARS,x.p)).sort((x,y)=>o[x.lv]-o[y.lv])}
 
@@ -774,7 +776,7 @@ VIEWS['visao-geral']=()=>{const t=today(),dt=ui.date,isT=dt===t,d=dayGet(dt)||{h
  const alC=`<section class="pv-card"><div class="pv-card-h"><h2>Precisa de atenção</h2>${urg>0?`<span class="pv-badge crit">${urg} ${urg===1?'urgente':'urgentes'}</span>`:A.length?`<span class="pv-badge muted">${A.length} ${A.length===1?'aviso':'avisos'}</span>`:`<span class="pv-badge ok">Tudo em dia</span>`}</div>
   ${alShown.length?`<div style="display:flex;flex-direction:column;gap:8px">${alShown.map(a=>`<a class="pv-alert-row${a.lv==='crit'?' crit':''}" href="#${a.p}"><div style="min-width:0;flex:1"><div style="font-size:0.75rem;font-weight:600;color:${a.lv==='crit'?'var(--crit)':'var(--ink-2)'}">${esc(a.p==='ajustes'?'Backup':pName(a.p)||'Geral')}${a.lv==='crit'?' · Atenção':''}</div><div style="font-size:0.8125rem;font-weight:500;margin-top:2px;line-height:1.35">${esc(a.txt)}</div></div><span style="font-size:0.75rem;font-weight:600;color:${a.lv==='crit'?'var(--crit)':'var(--acc)'};white-space:nowrap">Resolver</span></a>`).join('')}</div>${A.length>4?`<button type="button" class="linkish sm" data-act="all-alerts">${ui.allAlerts?'Mostrar menos':`Ver todos os ${A.length} alertas`}</button>`:''}`
    :`<p class="empty" style="font-size:0.8125rem">Nenhuma pendência urgente ou atrasada nos seus registros.</p>`}</section>`;
- return `<div class="pv-page"><header class="pv-head"><div class="pv-head-l"><div class="pv-head-row"><h1>${esc(hero)}</h1><div class="pv-nav-grp"><button type="button" data-act="day" data-d="-1" aria-label="Dia anterior">${CHL}</button><button type="button" data-act="day" data-d="1" ${isT?'disabled':''} aria-label="Próximo dia">${CHR}</button></div>${isT?'':'<button type="button" class="btn-clean sm" data-act="day" data-d="0">Voltar para hoje</button>'}</div><p class="pv-head-sub">${isT?`${esc(title)} · `:''}${esc(statusTxt)}</p></div>${ringPill}</header>
+ return `<div class="pv-page"><header class="pv-head hoje-banner"><div class="pv-head-l"><div class="pv-head-row"><h1>${esc(hero)}</h1><div class="pv-nav-grp"><button type="button" data-act="day" data-d="-1" aria-label="Dia anterior">${CHL}</button><button type="button" data-act="day" data-d="1" ${isT?'disabled':''} aria-label="Próximo dia">${CHR}</button></div>${isT?'':'<button type="button" class="btn-clean sm" data-act="day" data-d="0">Voltar para hoje</button>'}</div><p class="pv-head-sub">${isT?`${esc(title)} · `:''}${esc(statusTxt)}</p></div>${ringPill}</header>
   <div class="pv-grid-12 ord-g"><div class="pv-col"><div class="ord-o" style="--o:1">${sleepCardHoje(dt,d)}</div><div class="ord-o" style="--o:3">${habitsCardHoje(dt,d,hs)}</div><div class="ord-o" style="--o:8">${weekCard(dt,hs)}</div><div class="ord-o" style="--o:4">${readC}</div></div><div class="pv-col"><div class="ord-o" style="--o:2">${moodCardHoje(dt,d)}</div><div class="ord-o" style="--o:7">${finC}</div><div class="ord-o" style="--o:5">${upcomingSteps()}</div><div class="ord-o" style="--o:6">${alC}</div></div></div></div>`};
 VIEWS.semana=()=>{const y=ui.year,S=D.core.settings,rd=refDay(),ws=weekStart(rd),wk=weekDays(rd),R=D.core.reviews[ws]||{},AH=activeHabits();
  const tr=habit('treino'),trCnt=tr&&!tr.off?wk.filter(d=>habitDone(tr,d)).length:null;
@@ -1625,23 +1627,27 @@ function importModal(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,st=clas
  const go=I.rows.filter((r,i)=>willImport(I,st,i)),dups=st.filter(x=>x==='dup').length,maybe=I.rows.map((r,i)=>({r,i})).filter(x=>st[x.i]==='maybe'),pays=importPayments(I,st),unlinked=card?0:go.filter(r=>r.amount<0&&guessCat(r.desc,r.amount)==='Pagamento de fatura').length-pays.length;
  const ins=sum(go.filter(r=>r.amount*k>0).map(r=>r.amount*k)),outs=-sum(go.filter(r=>r.amount*k<0).map(r=>r.amount*k)),M=card?null:importMatches(go,I.acc),on=t=>(I.unchecked||[]).includes(t)?'':'checked';
  const cardSel=card?`<div class="row2">${fld('Cartão',`<select class="in" id="imp-card">${F.cards.map(c=>`<option value="${c.id}" ${I.card===c.id?'selected':''}>${esc(c.name||'Cartão')}</option>`).join('')}<option value="__new" ${I.card==='__new'?'selected':''}>Novo cartão…</option></select>`)}${I.card==='__new'?fld('Nome do novo cartão',`<input class="in" id="imp-cardname" value="${esc(I.cardName||'')}" placeholder="Ex.: Nubank">`):fld('Fatura que vence em',`<input class="in" type="month" id="imp-inv" value="${esc(I.inv||'')}">`)}</div>${I.card==='__new'?fld('Fatura que vence em',`<input class="in" type="month" id="imp-inv" value="${esc(I.inv||'')}">`):''}`:'';
- return `<h2>Importar extrato</h2><div class="stack"><p>Encontrei <strong>${plu(rows.length,'lançamento','lançamentos')}</strong> em “${esc(I.name)}”, de ${fmtDate(ds[0])} a ${fmtDate(ds[ds.length-1])}.</p>
+ const S1=`<p>Encontrei <strong>${plu(rows.length,'lançamento','lançamentos')}</strong> em “${esc(I.name)}”, de ${fmtDate(ds[0])} a ${fmtDate(ds[ds.length-1])}.</p>
   <div class="imp-q"><span id="imp-q1">Que arquivo é este</span><div class="chips" role="group" aria-labelledby="imp-q1">${[['extrato','Extrato da conta'],['fatura','Fatura de cartão']].map(([v,l])=>`<button type="button" class="chip ${I.kind===v?'on':''}" data-act="imp-kind" data-v="${v}" aria-pressed="${I.kind===v}">${l}</button>`).join('')}</div></div>
   ${F.bizOn&&!card?`<div class="imp-q"><span id="imp-q2">De qual conta</span><div class="chips" role="group" aria-labelledby="imp-q2">${[['pf','Conta pessoal'],['pj','Conta da empresa']].map(([v,l])=>`<button type="button" class="chip ${I.acc===v?'on':''}" data-act="imp-acc" data-v="${v}" aria-pressed="${I.acc===v}">${l}</button>`).join('')}</div></div>`:''}
   ${cardSel}
   <div class="stat-row"><div><b>${brl(ins)}</b><span>${card?'créditos e estornos':'entradas'}</span></div><div><b>${brl(outs)}</b><span>${card?'compras':'saídas'}</span></div>${card?`<div><b>${rows.filter(r=>parseInst(r.desc,true)).length}</b><span>compras parceladas</span></div>`:''}</div>
   ${card?'<p class="formula" style="margin:0">Nas faturas, os valores positivos são compras. A linha de pagamento da fatura anterior é ignorada, e o pagamento da fatura no extrato do banco não conta como gasto de novo.</p>':''}
   ${dups?`<p class="formula" style="margin:0">${plu(dups,'lançamento já estava','lançamentos já estavam')} no painel com o mesmo identificador nesta conta e ${dups>1?'ficam':'fica'} de fora.</p>`:''}
-  ${maybe.length?`<div class="fin-note"><h3>Possíveis duplicados (${maybe.length})</h3><p class="formula" style="margin:0 0 8px">Já existe no painel um lançamento com a mesma data, descrição e valor. Pode ser o mesmo, ou duas compras iguais. Desmarque os que já estão lançados.</p>
+`,S2=`  ${maybe.length?`<div class="fin-note"><h3>Possíveis duplicados (${maybe.length})</h3><p class="formula" style="margin:0 0 8px">Já existe no painel um lançamento com a mesma data, descrição e valor. Pode ser o mesmo, ou duas compras iguais. Desmarque os que já estão lançados.</p>
    <ul class="imp-m">${maybe.map(({r,i})=>`<li><label><input type="checkbox" data-imp-dup="${i}" ${(I.dupSkip||[]).includes(i)?'':'checked'}> Importar ${fmtDate(r.date)} · ${esc(r.desc)} · ${brl(Math.abs(r.amount))}</label></li>`).join('')}</ul>
    <div style="display:flex;gap:8px;margin-top:8px"><button type="button" class="btn sm" data-act="imp-dup-all" data-v="on">Importar todos</button><button type="button" class="btn sm" data-act="imp-dup-all" data-v="off">Pular todos</button></div></div>`:''}
-  ${pays.length?`<div class="fin-note"><h3>Pagamentos de fatura</h3><p class="formula" style="margin:0 0 8px">Tiram o valor do saldo, mas não contam como gasto de novo: as compras já estão na fatura do cartão.</p><ul class="imp-m">${pays.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${on(x.token)}> ${brl(x.amount)} em ${fmtDate(x.date)} paga a fatura do ${esc(x.card.name||'cartão')} de ${mShort(x.inv)}</label></li>`).join('')}</ul></div>`:''}
+`,S3=`  ${pays.length?`<div class="fin-note"><h3>Pagamentos de fatura</h3><p class="formula" style="margin:0 0 8px">Tiram o valor do saldo, mas não contam como gasto de novo: as compras já estão na fatura do cartão.</p><ul class="imp-m">${pays.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${on(x.token)}> ${brl(x.amount)} em ${fmtDate(x.date)} paga a fatura do ${esc(x.card.name||'cartão')} de ${mShort(x.inv)}</label></li>`).join('')}</ul></div>`:''}
   ${unlinked>0?`<p class="formula" style="margin:0">${plu(unlinked,'pagamento de fatura ficou','pagamentos de fatura ficaram')} sem cartão identificado. Depois, abra o lançamento e escolha o cartão e a fatura.</p>`:''}
   ${M&&(M.bills.length||M.inc.length||M.recv.length)?`<div class="fin-note"><h3>Confira o que será marcado</h3><ul class="imp-m">${M.bills.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> Conta “${esc(x.name)}” de ${mShort(x.m)} como paga</label></li>`).join('')}${M.inc.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> “${esc(x.name)}” de ${mShort(x.m)} como recebido</label></li>`).join('')}${M.recv.map(x=>`<li><label><input type="checkbox" data-imp-match="${esc(x.token)}" ${(I.unchecked||[]).includes(x.token)?'':'checked'}> “${esc(x.name)}” como recebido</label></li>`).join('')}</ul></div>`:''}
-  ${!card&&(I.acc||'pf')==='pf'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imp-bal" ${I.bal?'checked':''}> ${ins-outs>=0?`Somar ${brl(ins-outs)} ao`:`Tirar ${brl(outs-ins)} do`} saldo em conta (só se o saldo que você digitou é de antes destes lançamentos)</label>`:''}
+`,S4=`  ${!card&&(I.acc||'pf')==='pf'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="imp-bal" ${I.bal?'checked':''}> ${ins-outs>=0?`Somar ${brl(ins-outs)} ao`:`Tirar ${brl(outs-ins)} do`} saldo em conta (só se o saldo que você digitou é de antes destes lançamentos)</label>`:''}
   ${I.mdy?'<p class="formula" style="margin:0">As datas deste arquivo estão no formato mês/dia e foram lidas assim.</p>':''}
   <p class="formula" style="margin:0">Linhas de saldo são ignoradas.</p>
-  <div class="m-foot"><span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button><button type="button" class="btn primary" data-act="do-import" ${go.length?'':'disabled'}>${go.length?`Importar ${plu(go.length,'lançamento','lançamentos')}`:'Nada novo para importar'}</button></div></div>`}
+`;
+ // Em etapas: o arquivo e o resumo; os possíveis duplicados; os pagamentos de fatura e contas que serão marcadas; a confirmação.
+ const steps=[['Arquivo',S1],maybe.length&&['Duplicados',S2],S3.trim()&&['Pagamentos e contas',S3],['Confirmar',S4]].filter(Boolean),n=steps.length,si=clamp(+I.step||0,0,n-1),last=si===n-1;
+ return `<h2>Importar extrato</h2><ol class="imp-steps" aria-label="Etapas">${steps.map(([t],q)=>`<li class="${q<si?'done':q===si?'on':''}" ${q===si?'aria-current="step"':''}><span>${q<si?CHECK:q+1}</span>${t}</li>`).join('')}</ol><div class="stack">${steps[si][1]}${last?`<p class="imp-sum">Vão entrar <b>${plu(go.length,'lançamento','lançamentos')}</b>: ${brl(ins)} em ${card?'créditos':'entradas'} e ${brl(outs)} em ${card?'compras':'saídas'}.</p>`:''}
+  <div class="m-foot">${si?'<button type="button" class="btn" data-act="imp-step" data-d="-1">Voltar</button>':''}<span class="sp"></span><button type="button" class="btn" data-act="close-modal">Cancelar</button>${last?`<button type="button" class="btn primary" data-act="do-import" ${go.length?'':'disabled'}>${go.length?`Importar ${plu(go.length,'lançamento','lançamentos')}`:'Nada novo para importar'}</button>`:`<button type="button" class="btn primary" data-act="imp-step" data-d="1">Continuar</button>`}</div></div>`}
 // Duplicados na importação. Confirmado: mesmo identificador da transação (FITID) vindo da mesma conta de origem
 // (o cartão, ou a conta pessoal/da empresa e, quando o OFX informa, banco e número da conta) — esses ficam de fora sozinhos.
 // Possível: só data, descrição e valor iguais a um lançamento que já existe — aparece para revisão, porque duas compras podem ser iguais.
@@ -2225,6 +2231,7 @@ Object.assign(ACT,{
  'imp-kind'(b){const I=ui.imp;I.kind=b.dataset.v;if(I.kind==='fatura'){I.card=I.card||(D.fin.cards[0]||{}).id||'__new';impInv()}drawModal()},
  'imp-acc'(b){ui.imp.acc=b.dataset.v;drawModal()},
  'imp-dup-all'(b){const I=ui.imp,st=classifyImport(I);I.dupSkip=b.dataset.v==='off'?st.map((x,i)=>x==='maybe'?i:-1).filter(i=>i>=0):[];drawModal()},
+ 'imp-step'(b){const I=ui.imp;if(!I)return;I.step=Math.max(0,(+I.step||0)+(+b.dataset.d||0));drawModal();const m=$('.modal');if(m)m.scrollTop=0},
  'do-import':doImport});
 function impInv(){const I=ui.imp,last=I.rows.map(r=>r.date).sort().pop(),c=byId(D.fin.cards,I.card);I.inv=c&&last?invMonthOf(c,last):last?addMonths(last.slice(0,7),1):curM()}
 function doImport(){const I=ui.imp,card=I.kind==='fatura',k=card?-1:1,F=D.fin;let n=0,last='',net=0,cid='';
