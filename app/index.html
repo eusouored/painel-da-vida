@@ -787,7 +787,12 @@ button.hl:active .chk,.chk:active{transform:scale(.86);transition-duration:.08s;
 .ring-ok{stroke-dasharray:22;stroke-dashoffset:0}
 /* movimento reduzido: nada se desloca nem cresce; cor, opacidade e o visto continuam mostrando o que mudou */
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important}
+  /* Menos movimento: nada desliza, cresce ou quica. Cor, opacidade, borda e sombra continuam mudando com suavidade,
+     então marcar, desmarcar, abrir e salvar seguem visíveis. */
+  :root{--spring:var(--ease)}
+  *,*::before,*::after{scroll-behavior:auto!important;transition-property:color,background-color,border-color,outline-color,box-shadow,opacity,fill,stroke,text-decoration-color!important}
+  .alert:hover .chev,.sw.on::after{transition:none!important}
+  .alert:hover .chev{transform:none!important}
   .btn:active,.ib:active,.chip:active,.mood:active,.tog:active,.step button:active,.yr button:active,.course:active,.chk:active,button.hl:active .chk,.sw:active,.btn-clean:active,.btn-acc:active,.btn-act:active,.mood-btn:active,.mpill:active,.step-btn:active,.seg-clean button:active,.seg:active{transform:none!important}
   .btn svg,.btn-clean svg,.btn-acc svg,.btn-act svg,.btn.primary::after,.btn-acc::after{transform:none!important}
   .tap,.pop:is(.btn,.btn-clean,.btn-act,.ib,.mpill,.mood-btn,.step-btn){animation:none!important}

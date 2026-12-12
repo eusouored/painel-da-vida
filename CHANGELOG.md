@@ -6,6 +6,11 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.4] - 2026-12-12
+
+### Alterado
+- Com “Mostrar animações” desligado no Windows (reduzir movimento), nada no painel desliza, cresce ou quica: a mola dos botões, a seta dos avisos e o botão de liga e desliga param de se mexer. Marcar, desmarcar, abrir janelas e os avisos de salvo continuam aparecendo, com mudança suave de cor e transparência.
+
 ## [1.3.3] - 2026-12-12
 
 ### Alterado
@@ -125,7 +130,8 @@ Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conex�
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.3...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.4...HEAD
+[1.3.4]: https://github.com/eusouored/painel-da-vida/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
