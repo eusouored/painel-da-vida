@@ -6,6 +6,12 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.5] - 2026-12-12
+
+### Alterado
+- Hoje: o progresso dos hábitos fica direto sobre o verde do topo, sem caixa em volta. Em telas estreitas, o sol fica mais baixo para não passar por trás desse texto.
+- O verde do topo do Hoje virou uma cor do tema (`--hoje-grad`, com sombra e vidro próprios), definida junto com as demais cores de cada tema.
+
 ## [1.3.4] - 2026-12-12
 
 ### Alterado
@@ -130,7 +136,8 @@ Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conex�
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.4...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.5...HEAD
+[1.3.5]: https://github.com/eusouored/painel-da-vida/compare/v1.3.4...v1.3.5
 [1.3.4]: https://github.com/eusouored/painel-da-vida/compare/v1.3.3...v1.3.4
 [1.3.3]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.3.2

@@ -27,6 +27,8 @@
   /* texto sobre o tom a 68% (nível 3 dos calendários): escolhido por tom para manter 4,5:1 */
   --t1-ink3:#1a201e;--t2-ink3:#1a201e;--t3-ink3:#1a201e;--t4-ink3:#1a201e;--t5-ink3:#fff;--t6-ink3:#1a201e;
   --f:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;--r:16px;
+  /* topo do Hoje */
+  --hoje-grad:linear-gradient(135deg,#087a60 0%,#065a47 55%,#043d31 100%);--hoje-shadow:0 18px 40px -26px rgba(16,36,30,.55);--hoje-glass:rgba(3,40,31,.34);
   color-scheme:light;
 }
 @media (prefers-color-scheme:dark){
@@ -36,6 +38,7 @@
     --ink:#f4f4f6;--ink-2:#b4b6bf;--muted:#9294a0;
     --acc:#64c895;--acc-ink:#062018;--acc-soft:rgba(100,200,149,.15);--acc-mid:rgba(100,200,149,.36);--ok:#64c895;--ok-soft:rgba(100,200,149,.15);--btn-grad:linear-gradient(135deg,#84e3a7 0%,#64c895 50%,#41ad84 100%);--btn-glow:rgba(100,200,149,.30);--h1:#173a2c;--h2:#1f6a4b;--h3:#2da07b;--h4:#53ba8d;--h5:#84e3a7;--warn-soft:#2a2210;--s2:#52585c;
     --shadow:0 8px 24px -10px rgba(0,0,0,.65);--shadow-sm:0 1px 4px rgba(0,0,0,.45);
+    --hoje-grad:linear-gradient(135deg,#0a6651 0%,#064a3a 55%,#03302a 100%);--hoje-shadow:0 18px 40px -24px rgba(0,0,0,.8);--hoje-glass:rgba(0,0,0,.28);
     color-scheme:dark;
     --t1:#64c895;--t2:#64728c;--t3:#86cbe8;--t4:#2da07b;--t5:#c4d3cf;--t6:#5d8fa8;--t1-ink:#0c1311;--t2-ink:#fff;--t3-ink:#0c1311;--t4-ink:#0c1311;--t5-ink:#0c1311;--t6-ink:#0c1311;--t1-ink3:#000;--t2-ink3:#f4f4f6;--t3-ink3:#0c1311;--t4-ink3:#f4f4f6;--t5-ink3:#0c1311;--t6-ink3:#f4f4f6;
   }
@@ -46,6 +49,7 @@
   --ink:#f4f4f6;--ink-2:#b4b6bf;--muted:#9294a0;
   --acc:#64c895;--acc-ink:#062018;--acc-soft:rgba(100,200,149,.15);--acc-mid:rgba(100,200,149,.36);--ok:#64c895;--ok-soft:rgba(100,200,149,.15);--btn-grad:linear-gradient(135deg,#84e3a7 0%,#64c895 50%,#41ad84 100%);--btn-glow:rgba(100,200,149,.30);--h1:#173a2c;--h2:#1f6a4b;--h3:#2da07b;--h4:#53ba8d;--h5:#84e3a7;--warn-soft:#2a2210;--s2:#52585c;
   --shadow:0 8px 24px -10px rgba(0,0,0,.65);--shadow-sm:0 1px 4px rgba(0,0,0,.45);
+  --hoje-grad:linear-gradient(135deg,#0a6651 0%,#064a3a 55%,#03302a 100%);--hoje-shadow:0 18px 40px -24px rgba(0,0,0,.8);--hoje-glass:rgba(0,0,0,.28);
   color-scheme:dark;
   --t1:#64c895;--t2:#64728c;--t3:#86cbe8;--t4:#2da07b;--t5:#c4d3cf;--t6:#5d8fa8;--t1-ink:#0c1311;--t2-ink:#fff;--t3-ink:#0c1311;--t4-ink:#0c1311;--t5-ink:#0c1311;--t6-ink:#0c1311;--t1-ink3:#000;--t2-ink3:#f4f4f6;--t3-ink3:#0c1311;--t4-ink3:#f4f4f6;--t5-ink3:#0c1311;--t6-ink3:#f4f4f6;
 }
@@ -1375,19 +1379,19 @@ textarea,textarea.in,textarea.in-clean{resize:vertical;box-sizing:border-box;wid
 .imp-steps li+li::before{content:"";width:18px;height:1.5px;background:var(--line-2);margin-right:6px}
 .imp-sum{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:0.875rem}
 /* Topo do Hoje: faixa verde com o sol do Painel ao fundo */
-.hoje-banner{background:linear-gradient(135deg,#087a60 0%,#065a47 55%,#043d31 100%);color:#fff;position:relative;overflow:hidden;isolation:isolate;
-  border-radius:var(--r);padding:20px 22px;box-shadow:0 18px 40px -26px rgba(16,36,30,.55);
+.hoje-banner{background:var(--hoje-grad);color:#fff;position:relative;overflow:hidden;isolation:isolate;
+  border-radius:var(--r);padding:20px 22px;box-shadow:var(--hoje-shadow);
   --ink:#ffffff;--ink-2:#f1faf5;--muted:#dff3e8;--line:rgba(255,255,255,.17);--line-2:rgba(255,255,255,.26);
-  --surface:rgba(3,40,31,.34);--raised:rgba(3,40,31,.34);--soft:rgba(255,255,255,.12);--soft-2:rgba(255,255,255,.18);
+  --surface:var(--hoje-glass);--raised:var(--hoje-glass);--soft:rgba(255,255,255,.12);--soft-2:rgba(255,255,255,.18);
   --acc:#c9f5d8;--acc-soft:rgba(255,255,255,.16);--acc-ink:#065a47;color-scheme:dark}
-[data-theme="dark"] .hoje-banner{background:linear-gradient(135deg,#0a6651 0%,#064a3a 55%,#03302a 100%);box-shadow:0 18px 40px -24px rgba(0,0,0,.8);--surface:rgba(0,0,0,.28);--raised:rgba(0,0,0,.28)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .hoje-banner{background:linear-gradient(135deg,#0a6651 0%,#064a3a 55%,#03302a 100%);box-shadow:0 18px 40px -24px rgba(0,0,0,.8);--surface:rgba(0,0,0,.28);--raised:rgba(0,0,0,.28)}}
 .hoje-banner::after{content:"";position:absolute;right:210px;bottom:-62px;width:190px;height:190px;z-index:-1;opacity:.13;pointer-events:none;
   background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M73.5 185.3A54.5 54.5 0 0 1 182.5 185.3ZM58.2 153.5L23.8 143.3A10.8 10.8 0 0 0 17.7 163.9L52.1 174.1A10.8 10.8 0 0 0 58.2 153.5ZM77.7 127.4L50.6 103.9A10.8 10.8 0 0 0 36.5 120.1L63.6 143.6A10.8 10.8 0 0 0 77.7 127.4ZM106.3 111.7L91.4 79.1A10.8 10.8 0 0 0 71.8 88L86.7 120.6A10.8 10.8 0 0 0 106.3 111.7ZM138.8 109.3L138.8 73.5A10.8 10.8 0 0 0 117.2 73.5L117.2 109.3A10.8 10.8 0 0 0 138.8 109.3ZM169.3 120.6L184.2 88A10.8 10.8 0 0 0 164.6 79.1L149.7 111.7A10.8 10.8 0 0 0 169.3 120.6ZM192.4 143.6L219.5 120.1A10.8 10.8 0 0 0 205.4 103.9L178.3 127.4A10.8 10.8 0 0 0 192.4 143.6ZM203.9 174.1L238.3 163.9A10.8 10.8 0 0 0 232.2 143.3L197.8 153.5A10.8 10.8 0 0 0 203.9 174.1Z'/%3E%3C/svg%3E")}
 .hoje-banner h1{color:#fff}
-.hoje-banner .btn-clean{background:rgba(3,40,31,.34);border-color:rgba(255,255,255,.17);color:#fff}
+.hoje-banner .btn-clean{background:var(--hoje-glass);border-color:var(--line);color:#fff}
+/* O progresso dos hábitos fica direto sobre o verde, sem caixa em volta */
+.hoje-banner .pv-ring-pill{background:none;border:0;padding:0;border-radius:0}
 .hoje-banner :focus-visible{outline-color:#fff}
-@media (max-width:760px){.hoje-banner::after{right:-40px}}
+@media (max-width:760px){.hoje-banner::after{right:-50px;bottom:-95px;width:170px;height:170px}}
 /* Colunas vizinhas terminam juntas: o espaço que sobra vira área útil, não vão */
 .pv-row.fin-cols{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
 .rev-fields{display:flex;flex-direction:column;gap:12px}
