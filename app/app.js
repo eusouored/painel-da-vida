@@ -790,8 +790,8 @@ VIEWS.semana=()=>{const y=ui.year,S=D.core.settings,rd=refDay(),ws=weekStart(rd)
   <div><div class="k-l">Páginas lidas</div><div class="k-v">${pgDays.length?num(pgSum):'—'}</div><div class="k-s">${pgDays.length?`em ${plu(pgDays.length,'dia','dias')}`:'sem registros'}</div></div>
   <div><div class="k-l">Humor predominante</div><div class="k-v">${mdDom}</div><div class="k-s">${mdAvg!=null?`média ${num(mdAvg)} de 5`:'sem registros de humor'}</div></div>
  </div></section>`;
- const revC=`<section class="pv-card"><div class="pv-card-h"><h2>Revisão da semana</h2><small class="saved">${CHECK}Salvo automaticamente</small></div>
-  <div style="display:flex;flex-direction:column;gap:12px">
+ const revC=`<section class="pv-card rev-fill"><div class="pv-card-h"><h2>Revisão da semana</h2><small class="saved">${CHECK}Salvo automaticamente</small></div>
+  <div class="rev-fields">
    <label class="fld"><span class="lbl">O que funcionou bem nesta semana?</span><textarea class="in-clean" rows="3" id="p-rev-good" data-path="core.reviews.${ws}.good" placeholder="Registre conquistas e o que ajudou sua rotina...">${esc(R.good||'')}</textarea></label>
    <label class="fld"><span class="lbl">O que vou ajustar na próxima semana?</span><textarea class="in-clean" rows="3" id="p-rev-adj" data-path="core.reviews.${ws}.adjust" placeholder="Ex.: quero treinar 3 vezes por semana e ler 20 páginas por dia">${esc(R.adjust||'')}</textarea></label>
   </div><div id="rev-sug">${sugHTML(R.adjust||'')}</div></section>`;
@@ -1239,11 +1239,10 @@ VIEWS.financas=()=>{const m=ui.finMonth,C=finCalc(m),F=D.fin,empty=!F.incomes.le
  return pageHead('financas','Quanto entra, as contas, o orçamento, o cartão, as dívidas, a reserva e as contas do ano.',side)+
  (m!==curM()?`<p class="fin-other">Você está vendo ${mLong(m)}. ${m<curM()?'Marcar algo aqui é só registro: o saldo de hoje não muda.':'Marcar algo aqui como pago ou recebido já mexe no saldo de hoje.'}</p>`:'')+finChips()+
  (empty?finStart():finHero(m,C))+
- `<div class="grid g2 top">${incomeCard(m,C)}${billsCard(m,C)}</div>`+
+ (empty?`<div class="grid g2 top">${incomeCard(m,C)}${billsCard(m,C)}</div>`:'')+
  (empty?card('Quando quiser, cadastre também',`<p class="card-note">Cada item abre a sua parte nesta página: orçamento, cartões, dívidas, reserva, contas do ano e extrato.</p><div class="chips fin-more"><button type="button" class="btn sm" data-act="import-statement">Importar extrato</button><button type="button" class="btn sm" data-act="fin-new" data-k="tx">Lançar gasto</button><button type="button" class="btn sm" data-act="fin-new" data-k="card">Cartão de crédito</button><button type="button" class="btn sm" data-act="fin-new" data-k="debt">Dívida</button><button type="button" class="btn sm" data-act="fin-new" data-k="invest" data-kind="reserva">Reserva de emergência</button><button type="button" class="btn sm" data-act="fin-new" data-k="bill" data-freq="anual">Conta do ano</button></div>`)+(F.bizOn?bizCard(m):'')
- :`${budgetCard(m,C)}
- <div class="grid g2 top">${cardsCard(m)}${debtsCard()}</div>
- <div class="grid g2 top">${goalsFinCard(m)}${yearCard()}</div>
+ :`<div class="pv-row fin-cols ord-g" data-bal><div class="pv-col"><div class="ord-o" style="--o:1">${incomeCard(m,C)}</div><div class="ord-o" style="--o:6">${goalsFinCard(m)}</div></div><div class="pv-col"><div class="ord-o" style="--o:2">${billsCard(m,C)}</div><div class="ord-o" style="--o:3">${cardsCard(m)}</div><div class="ord-o" style="--o:4">${debtsCard()}</div><div class="ord-o" style="--o:5" data-bal-item>${yearCard()}</div></div></div>
+ ${budgetCard(m,C)}
  ${F.bizOn?bizCard(m):''}
  ${statementCard(m)}
  <details class="fin-fold"><summary><span>Revisão de ${esc(monthName(m))}</span><small>Abrir comparativo e anotações do mês</small></summary><div class="fin-fold-body">${finReviewCard(m,C)}</div></details>`)+
@@ -1290,7 +1289,7 @@ VIEWS.saude=()=>{const S=D.core.settings,t=today(),rd=refDay(),goal=+S.sleepGoal
    return `<div class="pv-softbox"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><button type="button" class="linkish" data-act="edit-habit" data-id="${h.id}">${esc(h.name)}</button><span class="pv-badge">${h.per==='semana'&&+h.goal?`${wkCnt} de ${h.goal} na semana`:`${wkCnt} ${wkCnt===1?'dia':'dias'} nesta semana`}</span>${st>=2?`<span style="font-size:0.75rem;font-weight:550;color:var(--acc)">${st} dias seguidos</span>`:''}</div><button type="button" class="btn-act${on?' on':''}" data-act="toggle-habit" data-h="${h.id}" data-date="${t}">${on?CHECK+'Feito hoje':'Marcar hoje'}</button></div>
     <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">${wkDays.map(d=>{const fu=d>t,fl=habitDone(h,d);return `<button type="button" data-act="toggle-habit" data-h="${h.id}" data-date="${d}" aria-label="${esc(h.name)}, ${esc(fmtDate(d))}" aria-pressed="${fl}" ${fu?'disabled':''} style="border:0;border-radius:8px;padding:6px 0;font-size:0.75rem;font-weight:500;background:${fl?'var(--acc)':'var(--surface)'};color:${fl?'var(--acc-ink)':'var(--muted)'};${d===t&&!fl?'box-shadow:inset 0 0 0 1.5px var(--acc)':''}">${esc(wdShort(d))}</button>`}).join('')}</div></div>`}).join('')}</div>`
    :'<p class="empty">Nenhum hábito corporal ativo no momento.</p>'}</section>`;
- return `<div class="pv-page">${pageHead('saude','Sono, rotina do corpo, metas e agenda de cuidados.')}<div class="pv-grid-12"><div class="pv-col">${sleepCard}${bodyCard}</div><div class="pv-col">${goalsBlock('saude')}${stepsBlock('saude','Consultas, exames e cuidados','Novo exame, consulta ou receita...')}</div></div></div>`};
+ return `<div class="pv-page">${pageHead('saude','Sono, rotina do corpo, metas e agenda de cuidados.')}${sleepCard}<div class="pv-row" data-bal><div class="pv-col">${bodyCard}</div><div class="pv-col">${goalsBlock('saude')}<div data-bal-item>${stepsBlock('saude','Consultas, exames e cuidados','Novo exame, consulta ou receita...')}</div></div></div></div>`};
 
 /* ---------- Leituras ---------- */
 /* Leitura de hoje: o mesmo registro do hábito "Páginas lidas" do check-in. */
@@ -1423,6 +1422,16 @@ document.addEventListener('keydown',e=>{const box=$('#msug');if(!box||box.hidden
  if(e.key==='ArrowUp'&&i>=0){e.preventDefault();if(i===0){const ti=document.querySelector('#modal-root input[data-field="title"]');if(ti)ti.focus()}else opts[i-1].focus()}},true);
 document.addEventListener('focusout',e=>{const box=$('#msug');if(!box||box.hidden)return;setTimeout(()=>{const a=document.activeElement;if(!box.contains(a)&&!(a&&a.dataset&&a.dataset.field==='title'))msugClose()},120)});
 document.addEventListener('click',e=>{if(pdragJust&&e.target.closest&&e.target.closest('.plist')){e.preventDefault();e.stopPropagation()}},true);
+// Duas colunas vizinhas: o cartão marcado com data-bal-item vai para a coluna em que as duas ficam com alturas
+// mais parecidas. Mede as alturas naturais (sem o último cartão esticado) e só age com as duas colunas lado a lado.
+function balanceCols(root){for(const row of root.querySelectorAll('.pv-row[data-bal]')){
+ const cols=row.querySelectorAll(':scope>.pv-col'),mv=row.querySelector('[data-bal-item]');
+ if(cols.length!==2||!mv||getComputedStyle(row).gridTemplateColumns.trim().split(/\s+/).length<2)continue;
+ row.classList.add('measuring');
+ const h=c=>[...c.children].reduce((t,e)=>t+e.getBoundingClientRect().height+16,0),m=mv.getBoundingClientRect().height+16,from=mv.parentElement,to=from===cols[0]?cols[1]:cols[0],hf=h(from),ht=h(to);
+ if(Math.abs((hf-m)-(ht+m))+1<Math.abs(hf-ht))to.appendChild(mv);
+ row.classList.remove('measuring')}}
+let balT=0;addEventListener('resize',()=>{clearTimeout(balT);balT=setTimeout(()=>{const m=$('#main');if(m)balanceCols(m)},150)});
 function render(){const mainEl=$('#main');
  document.body.classList.toggle('bare',store.mode==='setup'||store.mode==='missing');
  if(store.mode==='missing'){mainEl.innerHTML=`<div class="setup"><div class="setup-box"><div class="logo"><svg class="mark" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><use href="#pv-mark"/></svg>Painel da Vida</div><h1>Não encontrei a pasta de dados</h1><p>O painel guarda tudo em <b>${esc(store.missingFolder)}</b>, mas essa pasta não está disponível agora.</p><p>Se ela fica no Google Drive, espere o Drive terminar de abrir: o painel tenta de novo sozinho a cada 15 segundos. Se você mudou a pasta de lugar, escolha o novo local.</p><div class="chips"><button type="button" class="btn primary lg" data-act="retry-load">Tentar de novo</button><button type="button" class="btn lg" data-act="choose-folder">Escolher a pasta</button></div><p class="muted">Nada foi apagado. Enquanto a pasta não aparecer, o painel não grava nada.</p></div></div>`;drawNav();return}
@@ -1434,6 +1443,7 @@ function render(){const mainEl=$('#main');
  const rt=route(),bad=[...store.bad];
  const enter=rt!==ui.lastRoute;ui.lastRoute=rt;
  mainEl.innerHTML=`<div class="view${enter?' enter':''}" data-route="${rt}">${bad.length?`<div class="banner" role="alert"><b>Não consegui ler ${esc(bad.map(DOC_NAME).join(', '))}.</b> Para não estragar o arquivo original, as alterações nessa parte não serão salvas por enquanto. ${store.desktop?'Na pasta de dados, em dados/copias, ficam cópias diárias de cada arquivo. ':''}Você também pode restaurar um backup em Ajustes.</div>`:''}${VIEWS[rt]()}</div>`;drawNav();
+ balanceCols(mainEl);
  if(aid){const el=mainEl.querySelector('#'+CSS.escape(aid));if(el)el.focus({preventScroll:true})}
  else if(asig)refocus(document,asig);
  else if(ach){const c=mainEl.querySelectorAll('svg.chart')[ach.i];if(c){if(ach.ki!=null)c.dataset.ki=ach.ki;c.focus({preventScroll:true})}}

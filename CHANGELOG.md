@@ -6,6 +6,13 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+## [1.3.3] - 2026-12-12
+
+### Alterado
+- Vida financeira: os cartões do mês ficam em duas colunas por sentido do dinheiro. À esquerda, Quanto entra e Reserva e objetivos; à direita, Contas do mês, Cartões de crédito e Dívidas. Despesas do ano vai para a coluna em que as duas ficam com alturas mais parecidas. Orçamento por categoria vem logo abaixo, na largura toda. Em telas estreitas, a ordem continua entradas, contas, cartões, dívidas, contas do ano e reserva.
+- Saúde: o Sono abre a página na largura toda; embaixo, Rotina do corpo fica ao lado de Metas e Consultas, sem vão embaixo da coluna mais curta.
+- Semana: as caixas da Revisão da semana crescem até o fim da coluna, em vez de deixar espaço vazio dentro do cartão.
+
 ## [1.3.2] - 2026-12-12
 
 Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conexão com o Letterboxd) foram retiradas; desta linha entram só as partes abaixo.
@@ -118,7 +125,8 @@ Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conex�
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...HEAD
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.3...HEAD
+[1.3.3]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
