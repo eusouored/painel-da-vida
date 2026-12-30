@@ -1,0 +1,84 @@
+/* Menta e grafite · as cores são compartilhadas pelo aplicativo e pelo Hoje móvel.
+   Sem escolha explícita, o sistema decide. Cada par segue a ordem claro, escuro. */
+:root {
+  /* Distância entre quadros, compartilhada com o Hoje móvel. */
+  --panel-gap: 16px;
+  --panel-padding: 16px;
+  color-scheme: light dark;
+  --bg: light-dark(#f6f7f6, #0b0b0d);
+  --side: light-dark(#eef0ee, #111114);
+  --surface: light-dark(#ffffff, #17171b);
+  --soft: light-dark(#f2f4f3, #202026);
+  --raised: var(--soft);
+  --line: light-dark(#e0e5e3, #303037);
+  --soft-2: var(--line);
+  --line-2: light-dark(#cbd3d0, #42424b);
+  --card-line: transparent;
+  --ink: light-dark(#1a201e, #f4f4f6);
+  --ink-2: light-dark(#4e5854, #b4b6bf);
+  --muted: light-dark(#58645e, #a1a3a2);
+  --dot: light-dark(#707c76, #838986);
+
+  --acc: light-dark(#08795f, #64c895);
+  --acc-ink: light-dark(#ffffff, #062018);
+  --acc-soft: light-dark(#ddf3eb, #233830);
+  --acc-mid: color-mix(in srgb, var(--acc) 36%, transparent);
+  --ok: var(--acc);
+  --ok-soft: var(--acc-soft);
+  --warn: light-dark(#875c00, #e0a83a);
+  --warn-soft: light-dark(#fbf1d6, #2a2210);
+  --crit: light-dark(#b42318, #ff8a80);
+  --crit-ink: var(--crit);
+  --crit-soft: light-dark(#ffe9e6, #402326);
+  /* Lembretes e pendências são neutros. Só atenção e urgência têm cor de aviso. */
+  --info: var(--muted);
+  --info-soft: var(--soft);
+
+  --btn-start: light-dark(#087d63, #84e3a7);
+  --btn-end: light-dark(#066a53, #41ad84);
+  --btn-grad: linear-gradient(135deg, var(--btn-start), var(--acc), var(--btn-end));
+  --btn-glow: color-mix(in srgb, var(--acc) 30%, transparent);
+  --hoje-start: light-dark(#087a60, #0a6651);
+  --hoje-mid: light-dark(#065a47, #064a3a);
+  --hoje-end: light-dark(#043d31, #03302a);
+  --hoje-grad: linear-gradient(125deg, var(--hoje-start), var(--hoje-mid) 57%, var(--hoje-end));
+  --hoje-glass: light-dark(rgba(3,40,31,.34), rgba(0,0,0,.28));
+  --hoje-shadow: 0 18px 40px -26px light-dark(rgba(16,36,30,.55), rgba(0,0,0,.8));
+  --shadow: 0 6px 20px -8px light-dark(rgba(18,28,24,.10), rgba(0,0,0,.65));
+  --shadow-sm: 0 1px 4px light-dark(rgba(18,28,24,.06), rgba(0,0,0,.45));
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+
+/* O mesmo par de texto e fundo vale para ícones, contadores e mensagens. */
+[data-status="info"] { --status-ink: var(--info); --status-bg: var(--info-soft); }
+[data-status="ok"]   { --status-ink: var(--ok);   --status-bg: var(--ok-soft); }
+[data-status="warn"] { --status-ink: var(--warn); --status-bg: var(--warn-soft); }
+[data-status="crit"] { --status-ink: var(--crit); --status-bg: var(--crit-soft); }
+
+/* Ajustes exclusivos da paleta Menta; os valores comuns vêm de :root. */
+:root[data-palette="menta"] {
+  --line-2: color-mix(in srgb,var(--ink) 22%,var(--surface));
+}
+
+/* V1: trilho transparente e área de arraste mais larga que o indicador. */
+@media (forced-colors:none){
+ @supports selector(::-webkit-scrollbar){
+  ::-webkit-scrollbar{width:14px;height:14px}
+  ::-webkit-scrollbar-button{display:none;width:0;height:0}
+  ::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--dot);background-clip:padding-box;border:5px solid transparent;border-radius:14px}
+ }
+ @supports not selector(::-webkit-scrollbar){
+  *{scrollbar-width:thin;scrollbar-color:var(--dot) transparent}
+ }
+ input:is([type=date],[type=time])::-webkit-calendar-picker-indicator{border-radius:5px;outline:none;cursor:pointer}
+ input:is([type=date],[type=time])::-webkit-calendar-picker-indicator:focus{outline:none!important;background-color:var(--acc-soft)}
+ input:is([type=date],[type=time]):focus::-webkit-datetime-edit{filter:hue-rotate(-65deg)}
+}
+
+/* A lista interna usa a barra V1 e mantém a seleção nativa por teclado. */
+@supports (appearance:base-select){
+ .sort-choice select:open::picker(select){display:grid;grid-template-rows:minmax(0,1fr);overflow:hidden}
+ .sort-choice optgroup{overflow:auto;min-height:0;padding:0}
+}

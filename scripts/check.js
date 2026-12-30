@@ -14,7 +14,9 @@ const rel = f => f.split(path.sep).join('/');
 // 1. Sintaxe de todo o JavaScript do projeto.
 const testes = fs.existsSync(path.join(root, 'test'))
   ? fs.readdirSync(path.join(root, 'test')).filter(f => /\.test\.js$/.test(f)).sort().map(f => 'test/' + f) : [];
-for (const f of ['main.js', 'preload.js', 'covers.js', 'afterPack.js', 'scripts/nsis-paths.js', 'scripts/check.js', 'app/app.js', ...testes]) {
+const scripts = ['main.js', 'preload.js', 'covers.js', 'afterPack.js', 'scripts/nsis-paths.js', 'scripts/check.js', 'scripts/uninstall-list.js', 'app/app.js', 'app/motion.js', 'app/reading.js', 'app/habit-icons.js', 'app/picker.js', 'mobile/server.js', 'mobile/today.js', ...testes];
+if (fs.existsSync(path.join(root, 'test'))) scripts.push('test/motion.cjs');
+for (const f of scripts) {
   try { new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }); ok('sintaxe ' + f); }
   catch (e) { falha(`sintaxe ${f}: ${e.message}`); }
 }
@@ -36,10 +38,21 @@ function chavesCss(css) {
 }
 const html = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
 const css = (html.match(/<style>([\s\S]*?)<\/style>/) || [, ''])[1];
-const ch = chavesCss(css);
-ch.abre === ch.fecha && !ch.negativo ? ok('CSS com chaves equilibradas')
-  : falha(`CSS com ${ch.abre} "{" e ${ch.fecha} "}"${ch.negativo ? ', com "}" fechando antes de abrir' : ''} (fora de comentários e textos)`);
-/src="app\.js"/.test(html) ? ok('index.html carrega app.js') : falha('index.html não carrega app.js');
+const estilos = ['app/palette.css', 'mobile/style.css'];
+for (const file of ['app/index.html', ...estilos]) {
+  const source = file === 'app/index.html' ? css : fs.readFileSync(path.join(root, file), 'utf8');
+  const ch = chavesCss(source);
+  if (!source.trim() || ch.abre !== ch.fecha || ch.negativo) falha(`${file}: CSS ausente ou com chaves desequilibradas`);
+  else ok(`${file}: CSS com chaves equilibradas`);
+}
+const pickerScript = html.indexOf('<script src="picker.js"></script>');
+const motionScript = html.indexOf('<script src="motion.js"></script>');
+const appScript = html.indexOf('<script src="app.js"></script>');
+if (motionScript < 0 || motionScript >= appScript) falha('Carregue motion.js antes de app.js');
+if (pickerScript < 0) falha('index.html não carrega picker.js');
+else if (appScript < 0) falha('index.html não carrega app.js');
+else if (pickerScript >= appScript) falha('index.html deve carregar picker.js antes de app.js');
+else ok('index.html carrega picker.js antes de app.js');
 
 // 3. Versão: package.json, notas da versão e CHANGELOG andam juntos.
 const pkg = require(path.join(root, 'package.json'));
@@ -68,7 +81,7 @@ try {
   arquivos = [...new Set(out.split('\0').filter(Boolean))];
 } catch (e) {
   aviso('git indisponível: a busca por caminhos pessoais olha só os arquivos principais');
-  arquivos = ['main.js', 'preload.js', 'covers.js', 'afterPack.js', 'app/app.js', 'app/index.html', 'installer.nsi', 'make-installer.sh', 'README.md', ...testes];
+  arquivos = [...scripts, ...estilos, 'app/index.html', 'mobile/index.html', 'installer.nsi', 'uninstall-list.nsh', 'make-installer.sh', 'scripts/nsis-close.ps1', 'README.md'];
 }
 arquivos = arquivos.filter(f => !/(^|\/)node_modules\//.test(f) && !binarios.test(f) && !/(^|\/)package-lock\.json$/.test(f));
 let pessoais = 0, lidos = 0;
@@ -105,25 +118,14 @@ if (!fs.existsSync(path.join(root, 'node_modules'))) {
     typeof asar.readAsarHeader === 'function' ? ok('app-builder-lib/out/asar/asar com readAsarHeader (afterPack.js)')
       : falha('app-builder-lib/out/asar/asar não exporta mais readAsarHeader, usado pelo afterPack.js');
   } catch (e) { falha('não encontrei app-builder-lib/out/asar/asar, usado pelo afterPack.js: ' + e.message); }
-  // scripts/nsis-paths.js baixa o NSIS com versões e somas fixas: precisam ser as mesmas que o electron-builder usa.
+  // O instalador usa os mesmos binários de NSIS que o empacotador.
   try {
-    const bd = require(require.resolve('app-builder-lib/out/binDownload', { paths: [root] }));
-    typeof bd.getBinFromUrl === 'function' ? ok('app-builder-lib/out/binDownload com getBinFromUrl (scripts/nsis-paths.js)')
-      : falha('app-builder-lib/out/binDownload não exporta mais getBinFromUrl, usado por scripts/nsis-paths.js');
-  } catch (e) { falha('não encontrei app-builder-lib/out/binDownload, usado por scripts/nsis-paths.js: ' + e.message); }
-  const np = fs.readFileSync(path.join(root, 'scripts/nsis-paths.js'), 'utf8');
-  const pedidos = [...np.matchAll(/getBinFromUrl\(\s*'([^']+)'\s*,\s*'([^']+)'\s*,\s*'([^']+)'\s*\)/g)].map(m => ({ nome: m[1], versao: m[2], soma: m[3] }));
-  const onde = { nsis: 'nsisUtil.js', 'nsis-resources': 'NsisTarget.js' };
-  if (!pedidos.some(p => p.nome === 'nsis')) falha('scripts/nsis-paths.js não pede mais o NSIS com getBinFromUrl(\'nsis\', ...)');
-  for (const p of pedidos) {
-    const arq = path.join(root, 'node_modules/app-builder-lib/out/targets/nsis', onde[p.nome] || 'nsisUtil.js');
-    let src = '';
-    try { src = fs.readFileSync(arq, 'utf8'); } catch (e) { falha(`não encontrei ${rel(path.relative(root, arq))}, que define a versão de ${p.nome}`); continue; }
-    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    new RegExp(`getBinFromUrl\\)?\\(\\s*["']${esc(p.nome)}["']\\s*,\\s*["']${esc(p.versao)}["']\\s*,\\s*["']${esc(p.soma)}["']`).test(src)
-      ? ok(`${p.nome} ${p.versao} igual ao do electron-builder (${onde[p.nome] || 'nsisUtil.js'})`)
-      : falha(`scripts/nsis-paths.js pede ${p.nome} ${p.versao}, mas ${rel(path.relative(root, arq))} usa outra versão ou soma: atualize os dois juntos`);
-  }
+    const tools = require(require.resolve('app-builder-lib/out/toolsets/windows', { paths: [root] }));
+    for (const name of ['getMakeNsisPath', 'getNsisPluginsPath']) {
+      if (typeof tools[name] === 'function') ok(`Toolset Windows com ${name} (scripts/nsis-paths.js)`);
+      else falha(`Toolset Windows não exporta ${name}, usado por scripts/nsis-paths.js`);
+    }
+  } catch (e) { falha('não encontrei o toolset Windows do electron-builder: ' + e.message); }
 }
 
 if (falhas) { console.error(`\n${falhas} verificação(ões) falharam.`); process.exit(1); }

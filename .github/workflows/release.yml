@@ -34,8 +34,10 @@ jobs:
       - name: Empacotar versão portátil e somas de verificação
         run: |
           mkdir -p saida
-          cp "dist/Painel-da-Vida-Instalador-$VER.exe" saida/
-          (cd dist/win-unpacked && zip -qr -9 "../../saida/Painel-da-Vida-$VER-Windows-portatil.zip" .)
+          cp "dist/Painel da Vida $VER - Instalador.exe" "saida/Painel-da-Vida-Instalador-$VER.exe"
+          PORTABLE="Painel da Vida $VER - Portátil"
+          mv dist/win-unpacked "dist/$PORTABLE"
+          (cd dist && zip -qr -9 "../saida/Painel-da-Vida-$VER-Windows-portatil.zip" "$PORTABLE")
           (cd saida && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
       - name: Publicar na página de versões

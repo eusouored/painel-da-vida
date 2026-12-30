@@ -27,6 +27,18 @@ function fakeNet(routes) {
 }
 
 (async () => {
+  // Falha síncrona ao criar a requisição termina imediatamente e desmonta o timeout.
+  const syncError = new Error('requisição indisponível');
+  await assert.rejects(C.getBytes({ request() { throw syncError; } }, 'https://books.google.com/start',
+    100, C.IMG_HOST, { timeout: 60000 }), err => err === syncError);
+
+  const relativeNet = fakeNet({
+    'https://books.google.com/start': { redirect: 'https://covers.openlibrary.org/books/redirect' },
+    'https://covers.openlibrary.org/books/redirect': { redirect: 'cover.jpg' },
+    'https://covers.openlibrary.org/books/cover.jpg': { body: JPG }
+  });
+  assert.deepStrictEqual(await C.getBytes(relativeNet, 'https://books.google.com/start', 100, C.IMG_HOST), JPG);
+
   // 1. leitura das respostas de cada serviço
   const gb = { items: [{ volumeInfo: { title: 'Torto Arado', authors: ['Itamar Vieira Junior'], publishedDate: '2019-08-01', imageLinks: { thumbnail: 'http://books.google.com/books/content?id=A1&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api' } } }, { volumeInfo: { title: 'Sem capa' } }] };
   const ol = { docs: [{ title: 'Torto arado', author_name: ['Itamar'], first_publish_year: 2019, cover_i: 123 }, { title: 'x', cover_i: 'javascript:1' }] };
@@ -40,6 +52,11 @@ function fakeNet(routes) {
   p = C.parse('https://api.jikan.moe/v4/anime?q=x', { data: [{ title: 'Sousou no Frieren', title_english: 'Frieren', year: 2023, type: 'TV', images: { jpg: { image_url: 'https://cdn.myanimelist.net/a.jpg', large_image_url: 'https://cdn.myanimelist.net/l.jpg' } } }] });
   assert.strictEqual(p[0].title, 'Frieren');
   assert.strictEqual(C.magic(PNG), 'image/png'); assert.strictEqual(C.magic(JPG), 'image/jpeg'); assert.strictEqual(C.magic(HTML), null);
+  p = C.parse(C.API.manga('Naruto').at(-1), { data: [{ title: 'Naruto', authors: [{ name: 'Masashi Kishimoto' }],
+    chapters: 700, volumes: 72, images: { jpg: { image_url: 'https://cdn.myanimelist.net/manga.jpg' } } }] }, 'manga');
+  assert.strictEqual(p[0].author, 'Masashi Kishimoto'); assert.strictEqual(p[0].pages, undefined, 'capítulos e volumes não são páginas');
+  p = C.parse('https://openlibrary.org/works/OL1W/editions.json?limit=40', { entries: [{ title: 'Naruto 1', number_of_pages: 192, languages: [{ key: '/languages/por' }] }] }, 'manga');
+  assert.strictEqual(p[0].pages, 192); assert.strictEqual(p[0].portuguese, true);
   console.log('ok: leitura dos serviços e assinatura das imagens');
 
   // 2. busca de livro: uma capa boa, uma que não é imagem, uma que redireciona para um endereço desconhecido
@@ -59,6 +76,53 @@ function fakeNet(routes) {
     'https://ia800100.us.archive.org/view/7-M.jpg': { body: JPG }
   };
   const net = fakeNet(routes);
+  for (const kind of ['livro', 'manga']) {
+    const previewNet = fakeNet(routes);
+    const quick = await C.suggest(previewNet, q, kind);
+    assert.ok(quick.items.some(x => x.title === 'Edição brasileira' && x.author && x.thumbUrl));
+    assert.ok(quick.items.length <= 8);
+    assert.ok(previewNet.log.every(u => !u.includes('mzstatic.com')), 'as imagens são pedidas só na prévia');
+  }
+  // Um catálogo com muitos volumes mantém a prioridade do português e remove a capa repetida.
+  const volumes = Array.from({length: 32}, (_,i) => ({
+    trackName: 'Volume '+i, language:i===31?'pt-BR':'en',
+    artworkUrl100:'https://is1-ssl.mzstatic.com/thumb/'+i+'/100x100bb.jpg'
+  }));
+  const books = { [C.API.livro(q)[0]]: {body:{results:[volumes[0], ...volumes]}} };
+  const manga = await C.suggest(fakeNet(books), q, 'manga');
+  assert.strictEqual(manga.items.length,24);
+  assert.strictEqual(manga.items[0].title,'Volume 31');
+  assert.strictEqual(new Set(manga.items.map(x=>x.thumbUrl)).size,24);
+  assert.strictEqual((await C.suggest(fakeNet(books), q, 'livro')).items.length,8);
+  // Detalhes confirmados da Apple são reutilizados pelo mesmo net, mas falhas podem ser tentadas de novo.
+  {
+    const id = '987654321', url = `https://books.apple.com/br/book/id${id}`;
+    const html = Buffer.from('<script type="application/ld+json">' + JSON.stringify({ '@type': 'Book', numberOfPages: 312, inLanguage: 'pt-BR' }) + '</script>');
+    const cachedNet = fakeNet({ [url]: { body: html } });
+    const first = await C.appleBookDetails(cachedNet, id), second = await C.appleBookDetails(cachedNet, id);
+    assert.deepStrictEqual(second, first);
+    assert.strictEqual(cachedNet.log.filter(x => x === url).length, 1, 'detalhe Apple bem-sucedido é reutilizado');
+    assert.strictEqual(first.pages, 312); assert.strictEqual(first.portuguese, true);
+    first.pages = 1;
+    assert.strictEqual((await C.appleBookDetails(cachedNet, id)).pages, 312);
+    const sharedNet = fakeNet({ [url]: { body: html } });
+    const old = new AbortController();
+    const previous = C.appleBookDetails(sharedNet, id, { signal: old.signal });
+    old.abort();
+    const current = C.appleBookDetails(sharedNet, id);
+    assert.deepStrictEqual(await previous, {});
+    assert.strictEqual((await current).pages, 312, 'cancelamento anterior não afeta a busca atual');
+
+    let calls = 0;
+    const retryNet = { request(options) {
+      calls++;
+      if (calls === 1) throw new Error('falha simulada');
+      return fakeNet({ [url]: { body: html } }).request(options);
+    } };
+    assert.deepStrictEqual(await C.appleBookDetails(retryNet, id), {}, 'falha não vira cache');
+    assert.strictEqual((await C.appleBookDetails(retryNet, id)).pages, 312, 'tentativa posterior pode ter sucesso');
+    assert.strictEqual(calls, 2);
+  }
   let r = await C.search(net, q, 'livro', { scan: async () => 'ok' });
   assert.deepStrictEqual(r.items.map(x => x.title), ['Edição brasileira', 'Boa', 'Via redirecionamento'], 'fontes intercaladas');
   assert.strictEqual(r.items[0].sub, 'Itamar Vieira Junior, 2019'); assert.ok(r.items[0].full.endsWith('/600x900bb.jpg'));
@@ -134,18 +198,24 @@ function fakeNet(routes) {
     assert.deepStrictEqual(r4.items.map(x => x.title), ['Sousou no Frieren'], 'pôster apontado pelo antivírus fica de fora');
   }
   const jw = { data: { popularTitles: { edges: [
-    { node: { objectType: 'MOVIE', content: { title: 'Cidade de Deus', originalReleaseYear: 2002, posterUrl: '/poster/8707498/{profile}/cidade-de-deus.{format}' } } },
+    { node: { objectType: 'MOVIE', content: { title: 'Cidade de Deus', originalReleaseYear: 2002, runtime: 129, shortDescription: 'História de dois jovens.', posterUrl: '/poster/8707498/{profile}/cidade-de-deus.{format}' } } },
     { node: { objectType: 'MOVIE', content: { title: 'Desvio', posterUrl: '//evil.example.com/{profile}/x.{format}' } } },
     { node: { objectType: 'SHOW', content: { title: 'Sem pôster', posterUrl: null } } }] } } };
   p = C.parse('https://apis.justwatch.com/graphql', jw, 'filme');
   assert.strictEqual(p.length, 1, 'JustWatch: endereço de pôster fora do padrão é ignorado');
+  assert.strictEqual(p[0].runtime, 129);
   assert.strictEqual(p[0].thumbUrl, 'https://images.justwatch.com/poster/8707498/s276/cidade-de-deus.jpg'); assert.strictEqual(p[0].sub, '2002, Filme');
   { const q4 = 'cidade de deus', F = C.API.filme(q4), R = {};
-    assert.ok(JSON.parse(F[0].body).variables.f.searchQuery === q4 && JSON.parse(F[0].body).variables.f.objectTypes[0] === 'MOVIE');
+    const variables = JSON.parse(F[0].body).variables;
+    assert.equal(variables.f.searchQuery, q4);
+    assert.deepEqual(variables.f.objectTypes, ['MOVIE']);
+    assert.equal(variables.c, 'BR');
+    assert.equal(variables.l, 'pt-BR');
     R[F[0].url] = { body: jw }; R['https://images.justwatch.com/poster/8707498/s276/cidade-de-deus.jpg'] = { body: JPG };
     R[F[1]] = { body: imdb }; R['https://m.media-amazon.com/images/M/abc@._V1_SX300.jpg'] = { body: JPG };
     const r5 = await C.search(fakeNet(R), q4, 'filme', { scan: async () => 'ok' });
     assert.deepStrictEqual(r5.items.map(x => x.title + '|' + x.sub), ['Cidade de Deus|2002, Filme', 'Cidade de Deus|2002, Filme'], 'JustWatch e IMDb intercalados');
+    assert.equal(r5.items[0].synopsis, 'História de dois jovens.');
     delete R[F[0].url];
     const r6 = await C.search(fakeNet(R), q4, 'filme', { scan: async () => 'ok' });
     assert.strictEqual(r6.items.length, 1, 'uma fonte fora do ar não derruba a busca');
@@ -155,18 +225,33 @@ function fakeNet(routes) {
   console.log('ok: filmes, séries e animes com as mesmas checagens das capas de livro');
   // 7. sugestões enquanto digita: só o texto, sem baixar nenhuma imagem
   { const q5 = 'interestelar', R = {}, jwS = { data: { popularTitles: { edges: [
-      { node: { objectType: 'MOVIE', content: { title: 'Interestelar', originalReleaseYear: 2014, posterUrl: '/poster/1/{profile}/interstellar.{format}' } } },
+      { node: { objectType: 'MOVIE', content: { title: 'Interestelar', originalReleaseYear: 2014, shortDescription: 'Uma viagem espacial.', posterUrl: '/poster/1/{profile}/interstellar.{format}' } } },
       { node: { objectType: 'SHOW', content: { title: 'Interestelar: a série', originalReleaseYear: 2030, posterUrl: '/poster/2/{profile}/x.{format}' } } }] } } };
     R['https://apis.justwatch.com/graphql'] = { body: jwS };
     R['https://v3.sg.media-imdb.com/suggestion/titles/x/' + encodeURIComponent(q5) + '.json'] = { body: { d: [
       { l: 'Interstellar', qid: 'movie', y: 2014, i: { imageUrl: 'https://m.media-amazon.com/images/M/i@._V1_.jpg' } },
       { l: 'The Science of Interstellar', qid: 'movie', y: 2015, i: { imageUrl: 'https://m.media-amazon.com/images/M/s@._V1_.jpg' } }] } };
     const n5 = fakeNet(R), s5 = await C.suggest(n5, q5, 'midia');
+    const query = n5.log.find(url => url.startsWith('https://apis.justwatch.com/graphql POST '));
+    assert.equal(JSON.parse(query.split(' POST ')[1]).variables.l, 'pt-BR');
     assert.deepStrictEqual(s5.items.map(x => [x.title, x.year, x.kind]), [['Interestelar', '2014', 'filme'], ['Interestelar: a série', '2030', 'serie'], ['The Science of Interstellar', '2015', 'filme']], 'nome do JustWatch primeiro, sem repetir o mesmo filme do IMDb');
     assert.ok(n5.log.every(u => /justwatch|media-imdb\.com\/suggestion/.test(u)), 'nenhuma imagem é baixada nas sugestões');
     assert.ok(s5.items[0].full.startsWith('https://images.justwatch.com/'));
+    assert.equal(s5.items[0].synopsis, 'Uma viagem espacial.');
+    const thumb = s5.items[0].thumbUrl, invalid = 'https://images.justwatch.com/poster/invalido.jpg';
+    const thumbs = await C.previews(fakeNet({ [thumb]: { body: JPG }, [invalid]: { body: HTML } }),
+      [thumb, invalid, 'https://evil.example.com/not-allowed.jpg'], { scan: async () => 'ok' });
+    assert.deepEqual(thumbs.map(x => x?.type || null), ['image/jpeg', null, null]);
     assert.deepStrictEqual((await C.suggest(fakeNet({}), 'a', 'midia')).items, [], 'menos de duas letras não busca');
     assert.strictEqual((await C.suggest(fakeNet({}), q5, 'midia')).error, 'rede');
+    const empty = {
+      'https://apis.justwatch.com/graphql': { body: { data: { popularTitles: { edges: [] } } } },
+      ['https://v3.sg.media-imdb.com/suggestion/titles/x/' + q5 + '.json']: { body: { d: [] } }
+    };
+    assert.deepEqual(await C.suggest(fakeNet(empty), q5, 'midia'), { items: [] });
+    empty['https://apis.justwatch.com/graphql'] = { body: { errors: [{message:'indisponível'}] } };
+    assert.deepEqual(await C.suggest(fakeNet(empty), q5, 'midia'), { error: 'parcial' });
+    assert.equal((await C.suggest(fakeNet({'https://apis.justwatch.com/graphql': {body:jwS}}), q5, 'midia')).items.length, 2);
     const R6 = {}; R6['https://apis.justwatch.com/graphql'] = { body: jwS };
     const s6 = await C.suggest(fakeNet(R6), q5, 'anime'); assert.ok(s6.items.every(x => x.kind === 'anime'), 'na busca de anime tudo vira anime');
   }

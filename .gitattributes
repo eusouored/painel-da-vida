@@ -4,4 +4,5 @@
 *.bmp binary
 *.woff2 binary
 app/jszip.min.js linguist-vendored
+app/motion.js linguist-generated
 uninstall-list.nsh linguist-generated

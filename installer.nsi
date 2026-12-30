@@ -16,7 +16,7 @@ SetCompressorDictSize 64
 Name "${APP}"
 Caption "${APP} ${VER}"
 UninstallCaption "Desinstalar o ${APP}"
-OutFile "dist/Painel-da-Vida-Instalador-${VER}.exe"
+OutFile "dist/Painel da Vida ${VER} - Instalador.exe"
 InstallDir "$LOCALAPPDATA\Programs\${APP}"
 InstallDirRegKey HKCU "Software\${APP}" "InstallDir"
 RequestExecutionLevel user
@@ -24,10 +24,10 @@ BrandingText "${APP} ${VER}"
 ShowInstDetails nevershow
 ShowUninstDetails nevershow
 
-!ifndef NSISRES
-  !error "Passe a pasta de recursos do NSIS com -DNSISRES=... (o make-installer.sh faz isso)"
+!ifndef NSISPLUGINS
+  !error "Passe a pasta de plugins do NSIS com -DNSISPLUGINS=... (o make-installer.sh faz isso)"
 !endif
-!addplugindir /x86-unicode "${NSISRES}/plugins/x86-unicode"
+!addplugindir /x86-unicode "${NSISPLUGINS}/x86-unicode"
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "x64.nsh"
@@ -42,6 +42,7 @@ Var BtnText
 Var FTitle
 Var FText
 Var HadDesktop
+Var AppCloseResult
 
 !define MUI_ICON "icon.ico"
 !define MUI_UNICON "icon.ico"
@@ -61,7 +62,7 @@ Var HadDesktop
 !insertmacro MUI_PAGE_WELCOME
 
 !define MUI_PAGE_HEADER_TEXT "Copiando o ${APP}"
-!define MUI_PAGE_HEADER_SUBTEXT "Leva menos de um minuto. Se o painel estiver aberto, ele é fechado antes e o que estiver pendente fica salvo."
+!define MUI_PAGE_HEADER_SUBTEXT "Leva menos de um minuto. Se o painel estiver aberto, ele é fechado antes e a instalação só prossegue quando o painel estiver fechado."
 !define MUI_INSTFILESPAGE_FINISHHEADER_TEXT "Tudo copiado"
 !define MUI_INSTFILESPAGE_FINISHHEADER_SUBTEXT "O ${APP} ${VER} está pronto para usar."
 !insertmacro MUI_PAGE_INSTFILES
@@ -141,7 +142,7 @@ Function .onInit
     ${ElseIf} $R1 == 2
       StrCpy $Modo "atualizar"
       StrCpy $WTitle "Atualizar o ${APP}"
-      StrCpy $WText "Você está com a versão $OldVer. Este assistente atualiza para a ${VER}.$\r$\n$\r$\nSó o programa é trocado: seus dados continuam na pasta onde estão. Se o painel estiver aberto, ele é fechado antes e o que estiver pendente fica salvo.$\r$\n$\r$\nClique em Atualizar para começar."
+      StrCpy $WText "Você está com a versão $OldVer. Este assistente atualiza para a ${VER}.$\r$\n$\r$\nSó o programa é trocado: seus dados continuam na pasta onde estão. Se o painel estiver aberto, ele é fechado antes e a instalação só prossegue quando o painel estiver fechado.$\r$\n$\r$\nClique em Atualizar para começar."
       StrCpy $BtnText "Atualizar"
       StrCpy $FTitle "${APP} atualizado"
       StrCpy $FText "Pronto: você está na versão ${VER}. Seus dados não foram tocados."
@@ -182,11 +183,17 @@ Function FimLeave
 FunctionEnd
 
 !macro FecharApp
-  ; Primeiro pede para fechar (o painel grava o que estiver pendente), depois encerra de vez.
-  nsExec::Exec 'taskkill /IM "${EXE}"'
-  Sleep 1500
-  nsExec::Exec 'taskkill /F /IM "${EXE}"'
-  Sleep 500
+  ; Versões recentes reconhecem o pedido de encerramento e aguardam as gravações pendentes.
+  ; Se a versão instalada for antiga ou não encerrar em 20 s, não substitui arquivos em uso.
+  InitPluginsDir
+  File "/oname=$PLUGINSDIR\close-for-update.ps1" "scripts/nsis-close.ps1"
+  nsExec::Exec /TIMEOUT=25000 '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\close-for-update.ps1" -Executable "$INSTDIR\${EXE}"'
+  Pop $AppCloseResult
+  ${If} $AppCloseResult != "0"
+    MessageBox MB_ICONEXCLAMATION|MB_OK|MB_TOPMOST "O Painel da Vida ainda está aberto e não foi fechado com segurança. Saia pelo menu da bandeja e tente novamente." /SD IDOK
+    SetErrorLevel 1
+    Abort
+  ${EndIf}
 !macroend
 
 Section "Instalar"
@@ -230,8 +237,19 @@ Section "Uninstall"
   !insertmacro FecharApp
   WinShell::UninstAppUserModelId "${APPID}"
   WinShell::UninstShortcut "$SMPROGRAMS\${APP}.lnk"
-  Delete "$DESKTOP\${APP}.lnk"
-  Delete "$SMPROGRAMS\${APP}.lnk"
+  ; O Windows pode manter um atalho em uso por alguns instantes.
+  StrCpy $0 6
+  tentar_atalhos:
+    Delete "$DESKTOP\${APP}.lnk"
+    Delete "$SMPROGRAMS\${APP}.lnk"
+    IfFileExists "$DESKTOP\${APP}.lnk" aguardar_atalhos
+    IfFileExists "$SMPROGRAMS\${APP}.lnk" aguardar_atalhos fim_atalhos
+  aguardar_atalhos:
+    IntOp $0 $0 - 1
+    IntCmp $0 0 fim_atalhos
+    Sleep 400
+    Goto tentar_atalhos
+  fim_atalhos:
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${APPID}"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "${APPID}"
   ; Remove só o que o instalador colocou. Seus dados ficam na pasta que você escolheu e não são tocados.

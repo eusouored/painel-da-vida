@@ -1,7 +1,7 @@
 {
   "name": "painel-da-vida",
   "productName": "Painel da Vida",
-  "version": "1.3.5",
+  "version": "2.2.2",
   "description": "Painel pessoal para Windows: hábitos, sono, humor, estudos, trabalho, finanças, leituras, filmes e séries, com os dados numa pasta sua.",
   "keywords": [
     "electron",
@@ -29,8 +29,10 @@
   "scripts": {
     "start": "electron .",
     "check": "node scripts/check.js",
-    "test": "node --test test/covers.test.js test/main.test.js test/app.test.js",
-    "build:win": "sh make-installer.sh"
+    "test": "node --test test/covers.test.js test/main.test.js test/app.test.js test/mobile.test.js test/installer.test.js",
+    "build:win": "sh make-installer.sh",
+    "build:motion": "node scripts/build-motion.mjs",
+    "test:motion": "electron test/motion.cjs"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -47,6 +49,7 @@
       "main.js",
       "preload.js",
       "covers.js",
+      "mobile/**",
       "app/**",
       "icon.png",
       "tray.png"
@@ -77,7 +80,7 @@
       "installerLanguages": [
         "pt_BR"
       ],
-      "artifactName": "Painel-da-Vida-Instalador-${version}.${ext}",
+      "artifactName": "Painel da Vida ${version} - Instalador.${ext}",
       "deleteAppDataOnUninstall": false
     },
     "afterPack": "./afterPack.js"
@@ -85,8 +88,17 @@
   "devDependencies": {
     "@electron/fuses": "^1.8.0",
     "electron": "^45.6.1",
-    "electron-builder": "^25.1.8",
+    "electron-builder": "^26.18.0",
+    "esbuild": "0.28.2",
     "jszip": "3.10.1",
+    "motion": "12.43.0",
+    "number-flow": "0.6.2",
     "resedit": "^2.0.3"
+  },
+  "overrides": {
+    "tar": "8.1.10",
+    "minimatch@^9.0.3": "11.0.28",
+    "minimatch@^10.2.5": "11.0.28",
+    "semver@~7.7.3": "7.8.6"
   }
 }
