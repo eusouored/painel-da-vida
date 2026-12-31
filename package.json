@@ -29,7 +29,7 @@
   "scripts": {
     "start": "electron .",
     "check": "node scripts/check.js",
-    "test": "node --test test/covers.test.js test/main.test.js test/app.test.js test/mobile.test.js test/installer.test.js",
+    "test": "node --test test/covers.test.js test/main.test.js test/app.test.js test/mobile.test.js test/installer.test.js test/release.test.js",
     "build:win": "sh make-installer.sh",
     "build:motion": "node scripts/build-motion.mjs",
     "test:motion": "electron test/motion.cjs"

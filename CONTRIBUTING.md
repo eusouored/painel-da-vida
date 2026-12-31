@@ -17,7 +17,7 @@ Use o modelo **Relatar um problema** e inclua a versão (em **Ajustes e backup**
 ```sh
 git clone https://github.com/eusouored/painel-da-vida.git
 cd painel-da-vida
-npm install
+npm ci
 npm start
 ```
 
@@ -25,7 +25,7 @@ Para testar sem mexer nos seus dados reais, escolha uma pasta vazia na primeira 
 
 ## Padrões do projeto
 
-- **Sem framework e sem etapa de compilação** na interface: HTML, CSS e JavaScript puros em `app/`.
+- A interface usa HTML, CSS e JavaScript em `app/`. Para mudar as animações, edite `scripts/motion.mjs` e gere `app/motion.js` com `npm run build:motion`.
 - **Textos em português do Brasil**, diretos e sem jargão. Botões dizem o que fazem ("Salvar meta", não "Enviar").
 - **Cores e espaços só pelos tokens** do topo de `app/index.html`. Texto verde sempre com contraste de pelo menos 4,5:1.
 - **Acessibilidade não é opcional**: botões reais (`<button>`), rótulos em campos, foco visível, alvos de pelo menos 24 px e respeito a "reduzir movimento".
@@ -36,9 +36,11 @@ Para testar sem mexer nos seus dados reais, escolha uma pasta vazia na primeira 
 
 1. Crie um branch a partir de `main` (`git switch -c corrige-parcelas`).
 2. Faça commits pequenos, com mensagens em português que digam o que mudou para quem usa.
-3. Rode `npm run check` e `npm test` (que roda todos os testes de `test/`), e teste no aplicativo, nos temas claro e escuro. Arquivo de teste novo em `test/` precisa entrar no script `test` do `package.json`; o `npm run check` avisa se faltar.
+3. Rode `npm run check` e `npm test`. Inclua novos arquivos `test/*.test.js` no script `test` do `package.json`. Para mudanças visuais, confira os dois temas e rode `npm run test:motion`.
 4. Se a mudança aparece para quem usa, registre em `CHANGELOG.md`, na seção **Não lançado**.
 5. Abra o pull request preenchendo o modelo.
+
+Antes de publicar uma versão, siga o [guia de publicação](docs/PUBLICACAO.md).
 
 ## Licença das contribuições
 

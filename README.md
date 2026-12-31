@@ -21,6 +21,8 @@
 <p align="center">
   <a href="https://github.com/eusouored/painel-da-vida/releases/latest"><b>Baixar para Windows</b></a>
   ·
+  <a href="#instalação-e-atualização">Instalação</a>
+  ·
   <a href="#recursos">Recursos</a>
   ·
   <a href="#seus-dados-e-privacidade">Privacidade</a>
@@ -34,21 +36,37 @@
   <img src="docs/capturas/hoje-claro.png" alt="Tela Hoje do Painel da Vida: sono, hábitos, humor, avisos, leitura e recomendação de filme" width="900">
 </p>
 
-## Por que existe
+## Instalação e atualização
 
-Aplicativos de hábitos, finanças e estudos costumam viver separados, cada um com a sua conta e o seu servidor. O Painel da Vida junta o dia a dia num lugar só e deixa os dados com você: nada de cadastro, nada de nuvem própria. Se a pasta escolhida estiver no Google Drive ou no OneDrive, os dados acompanham você entre computadores.
+Abra a [última versão para Windows 64 bits](https://github.com/eusouored/painel-da-vida/releases/latest) e escolha uma opção.
+
+| Arquivo | Como usar |
+|---|---|
+| **Instalador** · `.exe` | Abra o arquivo para instalar ou atualizar o Painel. Na primeira abertura, escolha onde guardar os dados. A atualização mantém essa pasta. |
+| **Portátil** · `.zip` | Extraia todo o ZIP em uma pasta e abra `Painel da Vida.exe`. Para atualizar, extraia em outra pasta e continue usando a mesma pasta de dados. |
+| **SHA256SUMS.txt** | Contém os hashes do instalador e do ZIP. Use o valor correspondente ao arquivo que baixou. |
+
+O instalador não tem assinatura digital. Para conferir o arquivo, abra o PowerShell na pasta de download e substitua o nome do exemplo pelo nome do seu arquivo.
+
+```powershell
+Get-FileHash -LiteralPath './Painel-da-Vida-Instalador-2.2.2.exe' -Algorithm SHA256
+```
+
+Compare o resultado com a linha correspondente em `SHA256SUMS.txt`. Se os valores forem diferentes, descarte o download.
+
+Você também pode [configurar o acesso pelo celular](docs/ACESSO-MOVEL.md) para registrar hábitos e sono pela sua rede privada.
 
 ## Recursos
 
 | Área | O que dá para fazer |
 |---|---|
-| **Hoje** | Check-in do dia: sono, hábitos, humor com nota por momento, páginas por livro, avisos, agenda de cuidados e um filme da fila. |
-| **Semana** | Revisão da semana, tempo planejado e realizado, reagendamento de pendências, sono, humor e constância de cada hábito. |
-| **Estudos** | Cursos e matérias, sessões com cronômetro, provas (inclusive as que se repetem), revisões espaçadas e desempenho. |
+| **Hoje** | Hábitos do dia, sono, humor, páginas lidas, avisos, cuidados e recomendação de filme. |
+| **Mês** | Calendário, tempo planejado e realizado, sono, humor e constância dos hábitos. |
+| **Estudos** | Provas e entregas, cursos, matérias, aplicativos e registro do tempo de estudo. |
 | **Trabalho** | Horas por duração ou por horário, tarefas com prazo, projetos e metas de horas. |
 | **Vida financeira** | Salário, contas fixas, cartões com parcelas, extrato importado, reserva, dívidas e quanto sobra por dia. |
 | **Leituras** | Livros e mangás com sugestões e prévias de capa, plano de leitura, releituras e resumo anual em capas. |
-| **Filmes e séries** | Fila, episódios assistidos e capas buscadas automaticamente. |
+| **Filmes e séries** | Watchlist, histórico de títulos vistos, metas e busca com prévia do pôster. |
 | **Saúde** | Semana de sono, metas, cuidados, lembretes individuais e exportação para calendário. |
 | **Ajustes e backup** | Aparência, hábitos, pasta pessoal e comparação com os dados do backup antes de restaurar. |
 
@@ -56,14 +74,7 @@ Em **Saúde**, abra o nome de um cuidado para alterar a data, o horário e a ant
 
 Em **Leituras**, o cartão mostra as páginas de hoje do livro escolhido. O total diário inclui todos os livros. Para registrar outra leitura de uma obra já concluída, use **Começar releitura** e salve a nova ficha. Alterar a situação da ficha existente para **Lendo** serve para corrigir uma conclusão.
 
-
-Além disso:
-
-- **Tema claro e escuro**, que segue o Windows ou fica fixo.
-- **Lembrete do check-in** pelas notificações do Windows, no horário que você escolher.
-- **Backup completo em .zip** e restauração em dois cliques, com cópia automática antes de restaurar.
-- **Feito para ser usado só com o teclado**: atalhos `Ctrl+1` a `Ctrl+9` para as áreas e foco visível em tudo.
-- **Acessível**: sem violações nas verificações automáticas (axe), nos dois temas e em janelas estreitas.
+Você pode alternar entre os temas claro e escuro, usar os atalhos `Ctrl+1` a `Ctrl+9` e ativar lembretes pelo Windows. O Painel respeita a preferência de movimento reduzido.
 
 <table>
   <tr>
@@ -77,20 +88,6 @@ Além disso:
 </table>
 
 <sub>As capturas usam dados fictícios de demonstração.</sub>
-
-## Instalar
-
-1. Baixe `Painel-da-Vida-Instalador-<versão>.exe` na [página da última versão](https://github.com/eusouored/painel-da-vida/releases/latest).
-2. Abra o instalador. Como o aplicativo não tem assinatura digital paga, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações** e depois em **Executar assim mesmo**.
-3. Na primeira abertura, escolha a pasta onde os seus dados vão ficar.
-
-Para atualizar, basta abrir o instalador da versão nova: ele reconhece a versão instalada e troca só o programa. Para usar sem instalar, extraia do ZIP a pasta `Painel da Vida <versão> - Portátil` e abra `Painel da Vida.exe` dentro dela.
-
-Cada versão traz o arquivo `SHA256SUMS.txt`. Para conferir o download no PowerShell:
-
-```powershell
-Get-FileHash .\Painel-da-Vida-Instalador-1.1.0.exe -Algorithm SHA256
-```
 
 ## Seus dados e privacidade
 
@@ -106,44 +103,32 @@ Detalhes técnicos em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 
 ## Desenvolvimento
 
-Requisitos: [Node.js](https://nodejs.org) 22.12 ou mais novo (exigido pelo Electron 45) e Python 3.
+Use [Node.js](https://nodejs.org) 22.12 ou mais recente. O empacotamento do instalador é feito no Linux com Python 3 e o NSIS.
 
 ```sh
 git clone https://github.com/eusouored/painel-da-vida.git
 cd painel-da-vida
-npm install
-npm start            # abre o aplicativo em modo de desenvolvimento
-npm run check        # verificações rápidas (sintaxe, CSS, versão, notas, caminhos pessoais, partes do electron-builder)
-npm test             # todos os testes: capas, processo principal, interface e acesso móvel local
-npm run build:win    # gera o instalador do Windows em dist/
+npm ci
+npm start
 ```
 
-O instalador é gerado em Linux, sem Wine: o `electron-builder` monta a pasta do aplicativo, o `afterPack.js` aplica ícone, versão e travas de segurança ao executável, e o NSIS empacota tudo com o `installer.nsi`.
+| Comando | Função |
+|---|---|
+| `npm run check` | Confere sintaxe, estilos, versão, notas e caminhos pessoais. |
+| `npm test` | Executa os testes funcionais e de publicação. |
+| `npm run test:motion` | Testa o movimento no Electron com dados fictícios. |
+| `npm run build:motion` | Gera `app/motion.js` a partir de `scripts/motion.mjs`. |
+| `npm run build:win` | Gera o instalador e a pasta do aplicativo em `dist/`. |
 
-### Organização
+### Onde encontrar o código
 
-```
-app/                 interface (HTML, CSS e JavaScript, sem framework)
-  app.js             telas, integração e gravação
-  reading.js         regras de conclusão, créditos de páginas e contagem de leituras
-  index.html         estrutura, estilos e tokens de cor
-main.js              processo principal do Electron: pasta de dados, janelas, bandeja e lembrete
-preload.js           ponte segura entre a interface e o sistema de arquivos
-covers.js            busca de capas e pôsteres, com as verificações de segurança
-installer.nsi        instalador do Windows
-marca/               logo, símbolo e ícones em SVG
-docs/                arquitetura, notas de versão e capturas
-scripts/             verificações e utilitários de build
-test/                testes automáticos
-```
-
-### Publicar uma versão
-
-1. Atualize `version` no `package.json`.
-2. Escreva `docs/notas-de-versao/<versão>.md` e registre a versão no `CHANGELOG.md`.
-3. Crie e envie a tag: `git tag v<versão> && git push origin v<versão>`.
-
-O GitHub Actions gera o instalador, o `.zip` portátil e o `SHA256SUMS.txt`, e publica tudo na página de versões com as notas.
+| Área | Arquivos |
+|---|---|
+| Interface para Windows | [app/](app/) e [guia de movimento](docs/MOVIMENTO.md) |
+| Acesso pelo celular | [mobile/](mobile/) e [configuração](docs/ACESSO-MOVEL.md) |
+| Dados, janelas e integrações | [main.js](main.js), [preload.js](preload.js) e [covers.js](covers.js) |
+| Verificações e testes | [scripts/](scripts/) e [test/](test/) |
+| Instalação e publicação | [installer.nsi](installer.nsi), [fluxos do GitHub](.github/workflows/) e [guia de publicação](docs/PUBLICACAO.md) |
 
 ## Contribuir
 
@@ -153,4 +138,4 @@ Sugestões e correções são bem-vindas. Leia o [guia de contribuição](CONTRI
 
 O Painel da Vida é distribuído sob a [licença MIT](LICENSE): você pode usar, modificar e redistribuir, inclusive comercialmente, desde que mantenha o aviso de autoria.
 
-O código de terceiros (Electron, JSZip e a fonte [Onest](https://fonts.google.com/specimen/Onest)) continua com as próprias licenças, listadas em [`LICENCAS.txt`](LICENCAS.txt).
+As licenças de terceiros estão em [LICENCAS.txt](LICENCAS.txt) e no cabeçalho do [arquivo de animações](app/motion.js).

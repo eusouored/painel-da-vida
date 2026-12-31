@@ -14,7 +14,7 @@ const rel = f => f.split(path.sep).join('/');
 // 1. Sintaxe de todo o JavaScript do projeto.
 const testes = fs.existsSync(path.join(root, 'test'))
   ? fs.readdirSync(path.join(root, 'test')).filter(f => /\.test\.js$/.test(f)).sort().map(f => 'test/' + f) : [];
-const scripts = ['main.js', 'preload.js', 'covers.js', 'afterPack.js', 'scripts/nsis-paths.js', 'scripts/check.js', 'scripts/uninstall-list.js', 'app/app.js', 'app/motion.js', 'app/reading.js', 'app/habit-icons.js', 'app/picker.js', 'mobile/server.js', 'mobile/today.js', ...testes];
+const scripts = ['main.js', 'preload.js', 'covers.js', 'afterPack.js', 'scripts/nsis-paths.js', 'scripts/check.js', 'scripts/uninstall-list.js', 'scripts/release.js', 'app/app.js', 'app/motion.js', 'app/reading.js', 'app/habit-icons.js', 'app/picker.js', 'mobile/server.js', 'mobile/today.js', ...testes];
 if (fs.existsSync(path.join(root, 'test'))) scripts.push('test/motion.cjs');
 for (const f of scripts) {
   try { new vm.Script(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }); ok('sintaxe ' + f); }

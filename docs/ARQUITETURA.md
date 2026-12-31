@@ -92,14 +92,15 @@ Ao abrir, cada arquivo passa por `hydrate()` em `app/app.js`, que aceita só as 
 ## Testes
 
 - `npm run check` (`scripts/check.js`, só Node): analisa a sintaxe de todos os scripts JavaScript do projeto e testes com `vm.Script` (sem executá-los); confere chaves equilibradas no CSS de `app/index.html`, `app/palette.css` e `mobile/style.css` (sem contar comentários e textos); verifica a versão no `package.json`, nas notas e no `CHANGELOG.md`, se todos os testes estão no script `npm test`, caminhos de máquina e e-mails pessoais em arquivos de texto versionados e, com `node_modules` instalado, a versão mínima do Node (`engines` do `package.json`) diante da exigida pelo Electron e as partes internas do electron-builder de que o build depende (`app-builder-lib/out/asar/asar` para o `afterPack.js` e os métodos do toolset Windows usados por `scripts/nsis-paths.js`).
-- `npm test` roda todos os testes com o executor do próprio Node (`node --test`):
+- `npm test` executa os testes funcionais com o Node (`node --test`).
   - `test/covers.test.js`: busca de capas e pôsteres sem internet, com respostas simuladas de cada serviço, incluindo redirecionamentos, endereços recusados e imagens falsas;
   - `test/main.test.js`: processo principal rodando no Node com um Electron falso e uma pasta temporária: gravação atômica, conflitos (inclusive durante a gravação), limites e chaves aceitas, retratos ao apagar, cópias diárias e de conflito com os seus rodízios, conferência das imagens salvas, protocolo `arquivo://`, canais iguais no `preload.js` e no `main.js` e recusa de chamadas de fora da página do app;
   - `test/app.test.js`: regras da interface carregadas no Node sem navegador: leitura de valores, datas e extratos (OFX e CSV), `hydrate()` e migrações, fatura e parcelas do cartão, duplicados na importação, vínculo dos pagamentos de fatura, repetição mensal pelo dia original, gravação em lote (falha de uma parte, conflito com cópia, mudança de fora durante uma edição, gravação ao sair) e restauração de backup, além de validação, concorrência e gravação dos comandos móveis.
   - `test/mobile.test.js`: servidor HTTP local com identidade simulada e controles da página durante uma requisição pendente ou com falha.
   - `test/installer.test.js`: geração da lista de desinstalação para arquivos em subpastas.
+  - `test/release.test.js` simula a criação de uma versão, a publicação simultânea, a conferência manual e as falhas de consulta ou de tag.
 
-O CI roda os dois em todo push e pull request, e o fluxo de publicação roda os dois antes de gerar o instalador.
+O CI roda as verificações e os testes em cada pull request e a cada envio para `main`. O [fluxo de publicação](PUBLICACAO.md) repete essas verificações para novas versões. O comando `npm run test:motion` executa a suíte visual do Electron separadamente.
 
 
 ## Instalador

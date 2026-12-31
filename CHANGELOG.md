@@ -6,6 +6,8 @@ As notas completas de cada versão, como aparecem no instalador, estão em [`doc
 
 ## [Não lançado]
 
+- O fluxo de publicação confere se a versão já existe antes de compilar e antes de enviar os arquivos. A execução manual permite conferir a versão sem publicar.
+
 ## [2.2.2] - 2026-12-30
 
 - A contagem de hábitos e o progresso de leitura acompanham as mudanças com transições discretas. O Painel respeita a preferência de movimento reduzido.
@@ -535,13 +537,14 @@ Volta para a interface da 1.3.1. As versões 1.4.0 a 1.4.2 (visual novo e conex�
 - Ao desligar o Windows, o painel grava o que falta sem segurar o desligamento.
 - Finanças e Hoje muito mais rápidos com muitas compras parceladas.
 
-[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v1.3.5...HEAD
-[1.3.5]: https://github.com/eusouored/painel-da-vida/compare/v1.3.4...v1.3.5
-[1.3.4]: https://github.com/eusouored/painel-da-vida/compare/v1.3.3...v1.3.4
-[1.3.3]: https://github.com/eusouored/painel-da-vida/compare/v1.3.2...v1.3.3
-[1.3.2]: https://github.com/eusouored/painel-da-vida/compare/v1.3.1...v1.3.2
-[1.3.1]: https://github.com/eusouored/painel-da-vida/compare/v1.3.0...v1.3.1
-[1.3.0]: https://github.com/eusouored/painel-da-vida/compare/v1.2.0...v1.3.0
-[1.2.0]: https://github.com/eusouored/painel-da-vida/compare/v1.1.1...v1.2.0
+[Não lançado]: https://github.com/eusouored/painel-da-vida/compare/v2.2.2...HEAD
+[2.2.2]: https://github.com/eusouored/painel-da-vida/releases/tag/v2.2.2
+[1.3.5]: docs/notas-de-versao/1.3.5.md
+[1.3.4]: docs/notas-de-versao/1.3.4.md
+[1.3.3]: docs/notas-de-versao/1.3.3.md
+[1.3.2]: docs/notas-de-versao/1.3.2.md
+[1.3.1]: docs/notas-de-versao/1.3.1.md
+[1.3.0]: docs/notas-de-versao/1.3.0.md
+[1.2.0]: docs/notas-de-versao/1.2.0.md
 [1.1.1]: https://github.com/eusouored/painel-da-vida/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/eusouored/painel-da-vida/releases/tag/v1.1.0
